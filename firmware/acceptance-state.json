@@ -130,7 +130,7 @@
     "previewArtifact": 15947904721
   },
   "batchFive": {
-    "status": "first audit failed after 8/10 verified due to historical thumb array; corrected auditor pending",
+    "status": "passed offline audit; production blocked",
     "manifest": "firmware/offline-rc.json",
     "productionReleaseAuthorized": false,
     "physicalFlashAuthorized": false,
@@ -146,13 +146,27 @@
       "deviceAppInstall",
       "authorization"
     ],
-    "failedRun": 47560506231
+    "failedRun": 47560506231,
+    "auditRun": 47561390865,
+    "auditArtifact": 15949768061,
+    "verifiedArchives": 10,
+    "policyTests": 7
   },
   "finalRemaining": {
-    "status": "audit fix and new offline boundary checks pending",
+    "status": "panel retry pending; stock admission passed; physical gates blocked",
     "physicalFlashAuthorized": false,
     "stockBackupBytesAvailable": false,
     "physicalGates": "blocked, no real hardware or exact stock 2.4 bytes available",
-    "scope": "new full 640x480 frame replacement with explicit shifts, not physical synchronization; offline admission denies mismatched stock"
+    "scope": "new full 640x480 frame replacement with explicit shifts, not physical synchronization; offline admission denies mismatched stock",
+    "previousPanelRun": 47561390854,
+    "previousPanelJob": 145803239275,
+    "previousPanelFailure": "module-level stack base shadowed by measured stack bytes, causing UC_ERR_ARG on replay",
+    "stockAdmission": {
+      "run": 47561390854,
+      "job": 145803239519,
+      "cases": 4,
+      "status": "passed identity tests only"
+    },
+    "liveAppTransportEnabled": false
   }
 }
