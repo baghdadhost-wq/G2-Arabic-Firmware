@@ -37,26 +37,24 @@ jobs:
           set -euo pipefail
           pin=35821573380445408b1bd51b4cb47ddf9a6a0ae5
           if [[ ! -e faceclaw ]]; then
-            git init "$RUNNER_TEMP/faceclaw-source"
-            git -C "$RUNNER_TEMP/faceclaw-source" remote add origin https://github.com/baghdadhost-wq/Faceclaw-Extended.git
-            git -C "$RUNNER_TEMP/faceclaw-source" fetch --depth=1 origin "$pin"
-            test "$(git -C "$RUNNER_TEMP/faceclaw-source" rev-parse FETCH_HEAD)" = "$pin"
-            git -C "$RUNNER_TEMP/faceclaw-source" ls-tree -r "$pin" > "$RUNNER_TEMP/source-tree.txt"
+            git fetch --depth=1 https://github.com/baghdadhost-wq/Faceclaw-Extended.git "$pin"
+            test "$(git rev-parse FETCH_HEAD)" = "$pin"
+            git ls-tree -r "$pin" > "$RUNNER_TEMP/source-tree.txt"
             if grep -q '^160000 ' "$RUNNER_TEMP/source-tree.txt"; then
               echo 'Submodule detected; explicit vendoring review required' >&2
               exit 1
             fi
-            mkdir faceclaw
-            git -C "$RUNNER_TEMP/faceclaw-source" archive "$pin" | tar -x -C faceclaw
+            # Graft the actual objects into the index without re-normalizing
+            # line endings, archive attributes, executable bits or binary files.
+            original_tree="$(git rev-parse "$pin^{tree}")"
+            git read-tree --prefix=faceclaw/ -u "$original_tree"
+            imported_tree="$(git write-tree --prefix=faceclaw/)"
+            echo "Original tree: $original_tree; imported tree: $imported_tree"
+            test "$imported_tree" = "$original_tree"
             test -s faceclaw/LICENSE
             test -s faceclaw/package-lock.json
             test -s faceclaw/app/graphics/rtl-text.ts
             test -s faceclaw/scripts/fetch-arabic-font.cjs
-            git add -f faceclaw
-            # Verify the imported Git tree is identical, including binaries and modes.
-            imported_tree="$(git write-tree --prefix=faceclaw/)"
-            original_tree="$(git -C "$RUNNER_TEMP/faceclaw-source" rev-parse "$pin^{tree}")"
-            test "$imported_tree" = "$original_tree"
             printf '%s\n' "$pin" > SOURCE_REVISION
             git add SOURCE_REVISION
             git config user.name 'github-actions[bot]'
