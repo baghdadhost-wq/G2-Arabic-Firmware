@@ -153,7 +153,7 @@
     "policyTests": 7
   },
   "finalRemaining": {
-    "status": "full-panel passed; exact stock comparison pending; physical and full boot gates blocked",
+    "status": "full-panel and exact stock comparison passed; rebase and physical gates blocked",
     "physicalFlashAuthorized": false,
     "stockBackupBytesAvailable": false,
     "physicalGates": "hardware, actual ROM/MRAM, full boot/activation and live BLE unavailable; exact public stock comparison does not qualify rebase",
@@ -242,16 +242,39 @@
     "stockPublicSource": {
       "url": "https://cdn.evenreal.co/firmware/a0d486afe862a9121657477b98667c95.bin",
       "sha256": "363198f8d543a5c1181d8a213e9077285cb865700a1885c8dc7c1b9324fd0e05",
-      "status": "initial comparison verified stock identity and CRC, failed on distinct TOC entryId versus component typeId; corrected and pending"
+      "status": "exact stock comparison passed; legacy patch rejected"
     }
   },
   "rebase240": {
-    "status": "inventory and isolated renderer qualification pending",
+    "status": "comparison and isolated renderer passed; structural triage pending",
     "failedComparisonRun": 47562451177,
     "oldCandidatePreserved": true,
     "scope": "176 guards, 43 live patch sites, 120 dependencies; unique byte matches are not approved relocation; separate isolated renderer at new stock tail",
     "fullRebaseQualified": false,
     "fullBootVerified": false,
-    "physicalFlashAuthorized": false
+    "physicalFlashAuthorized": false,
+    "run": 47566424053,
+    "comparisonJob": 145819098806,
+    "rendererJob": 145819098996,
+    "comparisonArtifact": 15952087785,
+    "rendererArtifact": 15951444796,
+    "guardCounts": {
+      "unique": 26,
+      "ambiguous": 6,
+      "unresolved": 144
+    },
+    "patchSiteCounts": {
+      "unique": 9,
+      "ambiguous": 12,
+      "unresolved": 22
+    },
+    "ramDependencies": 38,
+    "patchExpectedBytesMismatchCount": 49,
+    "approvedRelocations": 0,
+    "rendererCases": 7,
+    "rendererBytes": 22328,
+    "simulatedLoadAddress": "0x7bf564",
+    "remainingMramHeadroom": 176996,
+    "structuralTriage": "pending CI; no relocation approved"
   }
 }
