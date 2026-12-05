@@ -246,7 +246,7 @@
     }
   },
   "rebase240": {
-    "status": "comparison and isolated renderer passed; structural triage pending",
+    "status": "structural triage passed; cross-reference and RAM review pending; integrated build blocked",
     "failedComparisonRun": 47562451177,
     "oldCandidatePreserved": true,
     "scope": "176 guards, 43 live patch sites, 120 dependencies; unique byte matches are not approved relocation; separate isolated renderer at new stock tail",
@@ -275,6 +275,18 @@
     "rendererBytes": 22328,
     "simulatedLoadAddress": "0x7bf564",
     "remainingMramHeadroom": 176996,
-    "structuralTriage": "pending CI; no relocation approved"
+    "structuralTriage": "passed; candidates not approved",
+    "structuralRun": 47571748147,
+    "structuralJob": 145835931368,
+    "structuralArtifact": 15953719518,
+    "structuralCounts": {
+      "unique": 41,
+      "unresolved": 19,
+      "noCompleteBlSignature": 10,
+      "boundedOrWeak": 3,
+      "notCodeClassified": 103
+    },
+    "structuralPolicyTests": 5,
+    "crossReferenceReview": "pending CI"
   }
 }

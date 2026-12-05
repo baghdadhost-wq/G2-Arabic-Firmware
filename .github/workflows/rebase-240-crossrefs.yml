@@ -1,0 +1,54 @@
+name: 2.4 cross-reference and memory review
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'qualification/rebase-240-crossrefs.py'
+      - 'qualification/test-rebase-240-crossrefs.py'
+      - '.github/workflows/rebase-240-crossrefs.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  review:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install pinned decoder and test evidence rules
+        run: |
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install capstone==5.0.3
+          "$RUNNER_TEMP/venv/bin/python" qualification/test-rebase-240-crossrefs.py
+      - name: Retrieve immutable earlier evidence
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          gh api repos/baghdadhost-wq/G2-Arabic-Firmware/actions/artifacts/15952087785/zip > exact.zip
+          gh api repos/baghdadhost-wq/G2-Arabic-Firmware/actions/artifacts/15953719518/zip > structural.zip
+          echo 'ce0ea8b1cad5e3d6369e7772f47e800d6d31ac77e7fe58b97208f35181adc86f  exact.zip' | sha256sum -c -
+          echo 'eaff15bd367e5b543bdf167e1793314d7b75c7ec2ea1eec23928b159cd920d0f  structural.zip' | sha256sum -c -
+          unzip -p exact.zip rebase-240-inventory.json > exact.json
+          unzip -p structural.zip structural-240.json > structural.json
+      - name: Fetch exact stock inputs
+        run: |
+          set -euo pipefail
+          git init "$RUNNER_TEMP/g2flash"
+          git -C "$RUNNER_TEMP/g2flash" remote add origin https://github.com/jimrandomh/g2flash.git
+          git -C "$RUNNER_TEMP/g2flash" fetch --depth 1 origin f6fdd42389563af9954c4e5321cdeaa02d9ff286
+          git -C "$RUNNER_TEMP/g2flash" checkout --detach FETCH_HEAD
+          curl --fail --location --retry 3 --max-time 120 --max-filesize 20000000 https://cdn.evenreal.co/firmware/1dbdf37b03a1169c384945e94d671371.bin -o "$RUNNER_TEMP/old.bin"
+          curl --fail --location --retry 3 --max-time 120 --max-filesize 20000000 https://cdn.evenreal.co/firmware/a0d486afe862a9121657477b98667c95.bin -o "$RUNNER_TEMP/new.bin"
+      - name: Correlate patch context, call edges and literal witnesses
+        run: |
+          "$RUNNER_TEMP/venv/bin/python" qualification/rebase-240-crossrefs.py "$RUNNER_TEMP/g2flash" "$RUNNER_TEMP/old.bin" "$RUNNER_TEMP/new.bin" "$RUNNER_TEMP/exact.json" "$RUNNER_TEMP/structural.json" "$RUNNER_TEMP/crossrefs-240.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: crossrefs-240-review-only
+          path: ${{ runner.temp }}/crossrefs-240.json
+          if-no-files-found: error
