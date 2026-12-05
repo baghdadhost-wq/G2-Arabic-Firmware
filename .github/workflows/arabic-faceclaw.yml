@@ -1,0 +1,96 @@
+name: Import and qualify Arabic Faceclaw
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/arabic-faceclaw.yml'
+      - 'faceclaw/**'
+  pull_request:
+    paths:
+      - 'faceclaw/**'
+      - '.github/workflows/arabic-faceclaw.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: arabic-faceclaw-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  import:
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    outputs:
+      revision: ${{ steps.source.outputs.revision }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Import immutable complete tracked sources once
+        id: source
+        shell: bash
+        run: |
+          set -euo pipefail
+          pin=35821573380445408b1bd51b4cb47ddf9a6a0ae5
+          if [[ ! -e faceclaw ]]; then
+            git init "$RUNNER_TEMP/faceclaw-source"
+            git -C "$RUNNER_TEMP/faceclaw-source" remote add origin https://github.com/baghdadhost-wq/Faceclaw-Extended.git
+            git -C "$RUNNER_TEMP/faceclaw-source" fetch --depth=1 origin "$pin"
+            test "$(git -C "$RUNNER_TEMP/faceclaw-source" rev-parse FETCH_HEAD)" = "$pin"
+            git -C "$RUNNER_TEMP/faceclaw-source" ls-tree -r "$pin" > "$RUNNER_TEMP/source-tree.txt"
+            if grep -q '^160000 ' "$RUNNER_TEMP/source-tree.txt"; then
+              echo 'Submodule detected; explicit vendoring review required' >&2
+              exit 1
+            fi
+            mkdir faceclaw
+            git -C "$RUNNER_TEMP/faceclaw-source" archive "$pin" | tar -x -C faceclaw
+            test -s faceclaw/LICENSE
+            test -s faceclaw/package-lock.json
+            test -s faceclaw/app/graphics/rtl-text.ts
+            test -s faceclaw/scripts/fetch-arabic-font.cjs
+            git add -f faceclaw
+            # Verify the imported Git tree is identical, including binaries and modes.
+            imported_tree="$(git write-tree --prefix=faceclaw/)"
+            original_tree="$(git -C "$RUNNER_TEMP/faceclaw-source" rev-parse "$pin^{tree}")"
+            test "$imported_tree" = "$original_tree"
+            printf '%s\n' "$pin" > SOURCE_REVISION
+            git add SOURCE_REVISION
+            git config user.name 'github-actions[bot]'
+            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+            git commit -m "Import complete Arabic Faceclaw source at $pin"
+            git push origin HEAD:main
+          fi
+          test "$(cat SOURCE_REVISION)" = "$pin"
+          test -s faceclaw/app/graphics/rtl-text.ts
+          echo "revision=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+  host:
+    needs: import
+    if: always() && (needs.import.result == 'success' || github.event_name == 'pull_request')
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: faceclaw
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.import.outputs.revision || github.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci
+      - run: node --test scripts/fetch-arabic-font.test.cjs
+      - run: npm run fonts:arabic
+      - run: npm test
+      - run: python3 scripts/test-arabic-font-coverage.py
+      - run: python3 scripts/arabic-font-coverage.py --output arabic-font-report/coverage.json --require-arabic-font
+      - uses: actions/upload-artifact@v4
+        with:
+          name: arabic-font-coverage
+          path: faceclaw/arabic-font-report/
+          if-no-files-found: error
+          retention-days: 14
