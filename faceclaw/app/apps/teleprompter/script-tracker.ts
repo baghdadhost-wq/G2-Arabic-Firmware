@@ -39,6 +39,7 @@ export function normalizeWord(raw: string): string {
     const cp = ch.codePointAt(0)!;
     if (cp >= 0x660 && cp <= 0x669) out += String(cp - 0x660);
     else if (cp >= 0x6f0 && cp <= 0x6f9) out += String(cp - 0x6f0);
+    else if (cp === 0x640) continue; // tatweel is visual elongation, not a spoken letter
     else if ((cp >= 0x61 && cp <= 0x7a) || (cp >= 0x30 && cp <= 0x39)
       || (cp >= 0x620 && cp <= 0x63f) || (cp >= 0x641 && cp <= 0x64a)
       || (cp >= 0x66e && cp <= 0x66f) || (cp >= 0x671 && cp <= 0x6d3)
@@ -82,6 +83,7 @@ const STOP_WORDS = new Set([
   "a", "an", "the", "and", "or", "but", "of", "to", "in", "on", "at", "for", "is", "it", "its",
   "i", "we", "you", "he", "she", "they", "that", "this", "as", "be", "are", "was", "were",
   "with", "by", "so", "if", "not", "no", "do", "have", "has", "had", "will", "can",
+  "في", "من", "على", "الى", "عن", "هو", "هي", "هذا", "هذه", "ذلك", "التي", "الذي",
 ]);
 
 const MATCH_SCORE = 3;

@@ -53,6 +53,17 @@ jobs:
       - run: npm test
       - name: Validate NativeScript Android environment
         run: npm exec --yes --package=nativescript@9.0.0 -- ns doctor android
+      - name: Verify Maven dependency availability
+        run: |
+          set -euo pipefail
+          for dependency in org/jetbrains/kotlin/kotlin-stdlib/2.0.21/kotlin-stdlib-2.0.21.pom org/jetbrains/kotlin/kotlin-reflect/2.0.21/kotlin-reflect-2.0.21.pom org/jetbrains/annotations/13.0/annotations-13.0.pom org/jetbrains/kotlin/kotlin-gradle-plugins-bom/2.4.20/kotlin-gradle-plugins-bom-2.4.20.pom; do
+            curl --fail --silent --show-error --location --retry 4 --retry-all-errors --connect-timeout 15 --max-time 60 "https://repo.maven.apache.org/maven2/$dependency" -o "$RUNNER_TEMP/maven-probe.pom"
+            test -s "$RUNNER_TEMP/maven-probe.pom"
+          done
+      - name: Prebuild shared Kotlin dependencies
+        run: |
+          set -euo pipefail
+          npm run native:android
       - name: Build Android companion debug APK
         run: |
           set -euo pipefail

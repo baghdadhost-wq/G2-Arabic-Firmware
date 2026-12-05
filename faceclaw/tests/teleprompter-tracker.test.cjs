@@ -139,3 +139,19 @@ test("Arabic speech transcript keys retain letters and normalize harakat and dig
  assert.equal(t.position,2);
  assert.deepEqual(tracker.transcriptKeys("١٢ ۱۲ أَهْلًا"),["12","12","اهلا"]);
 });
+
+test("Arabic elongation does not alter speech matching",()=>{
+ assert.equal(tracker.normalizeWord("الســلام"),"السلام");
+ const script=tracker.tokenizeScript("الســلام عليكم ورحمة الله");
+ const t=new tracker.ScriptTracker(script.words);
+ t.feed("السلام عليكم");assert.equal(t.position,2);
+});
+test("native-aware Arabic teleprompter spans retain logical words and reading identity",()=>{
+ const {layoutScript}=require("../.test-build/app/apps/teleprompter/script-layout.js");
+ const script=tracker.tokenizeScript("سلام عليكم");
+ const font={measureText:s=>[...s].length,usesContextualWrap:s=>/[\u0621-\u064a]/.test(s)};
+ const result=layoutScript(script,font,20);
+ assert.deepEqual(result.lines[0].spans.map(s=>[s.tokenIndex,s.text]),[[1,"عليكم"],[0,"سلام"]]);
+ assert.deepEqual(result.wordLines,[0,0]);
+ assert.equal(result.lines[0].spans.at(-1).x+4,20);
+});

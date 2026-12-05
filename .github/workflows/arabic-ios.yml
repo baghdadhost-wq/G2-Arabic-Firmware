@@ -115,3 +115,13 @@ jobs:
           retention-days: 7
       - name: Run native iOS simulator tests and device compilation
         run: npm run test:kotlin:ios
+      - name: Preserve native test reports even on failure
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-native-test-reports
+          path: |
+            faceclaw/tests/kotlin/build/test-results
+            faceclaw/tests/kotlin/build/reports/tests
+          if-no-files-found: warn
+          retention-days: 7

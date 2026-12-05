@@ -53,3 +53,23 @@ jobs:
           cd "$RUNNER_TEMP/lab"
           node --test arabic-contract.test.cjs | tee "$RUNNER_TEMP/lab-results.txt"
           grep -qx '# skipped 0' "$RUNNER_TEMP/lab-results.txt"
+  rebuild-pinned-firmware:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Reconstruct exact reviewed image in ephemeral storage
+        run: |
+          set -euo pipefail
+          pin=$(python3 -c 'import json;print(json.load(open("integration-lock.json"))["g2flash"]["revision"])')
+          git init "$RUNNER_TEMP/g2flash"
+          git -C "$RUNNER_TEMP/g2flash" remote add origin https://github.com/jimrandomh/g2flash.git
+          git -C "$RUNNER_TEMP/g2flash" fetch --depth=1 origin "$pin"
+          git -C "$RUNNER_TEMP/g2flash" checkout --detach FETCH_HEAD
+          python3 qualification/check-firmware-contract.py "$RUNNER_TEMP/g2flash"
+          python3 qualification/rebuild-firmware.py "$RUNNER_TEMP/g2flash" "$RUNNER_TEMP"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pinned-firmware-digest-only
+          path: ${{ runner.temp }}/firmware-digest.json
+          if-no-files-found: error

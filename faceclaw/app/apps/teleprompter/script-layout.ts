@@ -4,7 +4,7 @@ import type { TokenizedScript } from "./script-tracker";
 
 export type LayoutSpan = { tokenIndex: number; x: number; width: number; text: string };
 export type LayoutLine = { spans: LayoutSpan[] };
-type Font = { measureText(text: string): number };
+type Font = { measureText(text: string): number; usesContextualWrap?(text: string): boolean };
 type Piece = { tokenIndex: number; text: string; gap: boolean };
 type Direction = "ltr" | "rtl";
 
@@ -41,6 +41,17 @@ function render(pieces: readonly Piece[], font: Font, direction: Direction, maxW
     const ch = String.fromCodePoint(cp);
     if (previous && previous.tokenIndex === owner) previous.text += ch;
     else runs.push({tokenIndex:owner,text:ch});
+  }
+  // Use the logical token when the visual run is exactly one complete pure
+  // Arabic fragment. Preserve the independent bidi/token ordering and use
+  // legacy visual runs for mixed tokens, punctuation and ambiguous splits.
+  const pieceByToken=new Map(pieces.map(piece=>[piece.tokenIndex,piece.text]));
+  const counts=new Map<number,number>();
+  for(const run of runs) counts.set(run.tokenIndex,(counts.get(run.tokenIndex)??0)+1);
+  for(const run of runs){
+    const logical=pieceByToken.get(run.tokenIndex);
+    if(logical && counts.get(run.tokenIndex)===1 && /^[\u0621-\u063a\u0641-\u065f\u0670-\u06d3]+$/u.test(logical)
+      && font.usesContextualWrap?.(logical)) run.text=logical;
   }
   const widths = runs.map(run => Math.max(0,font.measureText(run.text)));
   const width = widths.reduce((sum,w) => sum+w,0);
