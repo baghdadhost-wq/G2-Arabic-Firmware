@@ -1,0 +1,56 @@
+name: First native Arabic firmware experiment
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'firmware/**'
+      - 'integration-lock.json'
+      - '.github/workflows/native-arabic-experiment.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build-native-experiment:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Prepare exact stock and source inputs
+        run: |
+          set -euo pipefail
+          pin=$(python3 -c 'import json;print(json.load(open("integration-lock.json"))["g2flash"]["revision"])')
+          git init "$RUNNER_TEMP/g2flash"
+          git -C "$RUNNER_TEMP/g2flash" remote add origin https://github.com/jimrandomh/g2flash.git
+          git -C "$RUNNER_TEMP/g2flash" fetch --depth=1 origin "$pin"
+          git -C "$RUNNER_TEMP/g2flash" checkout --detach FETCH_HEAD
+          python3 qualification/check-firmware-contract.py "$RUNNER_TEMP/g2flash"
+          mkdir -p "$RUNNER_TEMP/experiment" "$RUNNER_TEMP/generated"
+          curl --fail --location --retry 3 --max-time 120 --max-filesize 20000000 https://cdn.evenreal.co/firmware/1dbdf37b03a1169c384945e94d671371.bin -o "$RUNNER_TEMP/g2_2.3.0.24.bin"
+          node faceclaw/scripts/fetch-arabic-font.cjs
+          sudo apt-get update
+          sudo apt-get install -y python3-pil clang
+          clang --version
+      - name: Generate fixed Arabic raster and test real packed pixel writes
+        run: |
+          set -euo pipefail
+          p="$RUNNER_TEMP/generated"
+          /usr/bin/python3 firmware/generate-label.py faceclaw/app/fonts/ttf/Amiri-Regular.ttf "$p/arabic_label_bitmap.h"
+          clang -std=c11 -O1 -Wall -Wextra -Werror -fsanitize=address,undefined -I"$p" firmware/test-label.c -o "$p/test-label"
+          "$p/test-label"
+      - name: Build complete experimental Thumb image from source
+        run: |
+          set -euo pipefail
+          python3 firmware/build-experiment.py "$RUNNER_TEMP/g2flash" "$RUNNER_TEMP/g2_2.3.0.24.bin" "$RUNNER_TEMP/experiment" "$RUNNER_TEMP/generated/arabic_label_bitmap.h"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: arabic-firmware-experiment-report
+          path: |
+            ${{ runner.temp }}/experiment/experiment-report.json
+            ${{ runner.temp }}/generated/arabic_label_bitmap.png
+            ${{ runner.temp }}/generated/arabic_label_bitmap.h
+          if-no-files-found: error
