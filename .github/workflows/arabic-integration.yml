@@ -1,0 +1,55 @@
+name: Read-only G2 integration qualification
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'faceclaw/**'
+      - 'integration-lock.json'
+      - 'qualification/**'
+      - '.github/workflows/arabic-integration.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  patch-contract:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Audit pinned g2flash patch contract
+        run: |
+          set -euo pipefail
+          pin=$(python3 -c 'import json;print(json.load(open("integration-lock.json"))["g2flash"]["revision"])')
+          git init "$RUNNER_TEMP/g2flash"
+          git -C "$RUNNER_TEMP/g2flash" remote add origin https://github.com/jimrandomh/g2flash.git
+          git -C "$RUNNER_TEMP/g2flash" fetch --depth=1 origin "$pin"
+          git -C "$RUNNER_TEMP/g2flash" checkout --detach FETCH_HEAD
+          python3 qualification/check-firmware-contract.py "$RUNNER_TEMP/g2flash"
+  arabic-lab:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Compile exact current Arabic companion
+        working-directory: faceclaw
+        run: |
+          npm ci
+          npx --no-install tsc -p tests/tsconfig.json
+      - name: Compare independent lab Arabic contracts
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          pin=$(node -p "require('./integration-lock.json').lab.revision")
+          git init "$RUNNER_TEMP/lab"
+          git -C "$RUNNER_TEMP/lab" remote add origin https://github.com/baghdadhost-wq/G2-Virtual-Lab.git
+          git -C "$RUNNER_TEMP/lab" fetch --depth=1 origin "$pin"
+          git -C "$RUNNER_TEMP/lab" checkout --detach FETCH_HEAD
+          test "$(git -C "$RUNNER_TEMP/lab" rev-parse HEAD)" = "$pin"
+          export FACECLAW_RTL_MODULE="$GITHUB_WORKSPACE/faceclaw/.test-build/app/graphics/rtl-text.js"
+          export FACECLAW_WRAP_MODULE="$GITHUB_WORKSPACE/faceclaw/.test-build/app/graphics/textwrap.js"
+          export FACECLAW_TELEPROMPTER_MODULE="$GITHUB_WORKSPACE/faceclaw/.test-build/app/apps/teleprompter/script-layout.js"
+          test -s "$FACECLAW_RTL_MODULE" && test -s "$FACECLAW_WRAP_MODULE" && test -s "$FACECLAW_TELEPROMPTER_MODULE"
+          cd "$RUNNER_TEMP/lab"
+          node --test arabic-contract.test.cjs | tee "$RUNNER_TEMP/lab-results.txt"
+          grep -qx '# skipped 0' "$RUNNER_TEMP/lab-results.txt"

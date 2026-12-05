@@ -11,11 +11,11 @@ test('logical raster packet validates dimensions and signed top offset',()=>{
   for(const invalid of [new Uint8Array(),Uint8Array.of(0,0,0,0,1,0),Uint8Array.of(0,0,1,0,1,0),Uint8Array.of(1,0,1,0,1,0,255),Uint8Array.of(0,0,1,8,1,0,0)]) assert.equal(decodeArabicLine(invalid),null);
 });
 
-test('TtfFont draws native logical lines and shares cached measurement, preserving visual fallback',()=>{
+for(const platform of ['isIOS','isAndroid']) test('TtfFont native line and fallback on '+platform,()=>{
   const graphics=require('../.test-build/app/graphics/image.js');
   let nativeCalls=0, glyphCalls=0;
   const inputs=[];
-  const {TtfFont}=loader({global:{isIOS:true}},{
+  const {TtfFont}=loader({global:{[platform]:true}},{
     './bdffont':{allocateFontFingerprintId:()=>1},
     './image':graphics,
     '../util/array-util':{toUint8Array:x=>x},

@@ -1,0 +1,29 @@
+{
+  "schema": "g2-arabic-integration/1",
+  "companionBase": "35821573380445408b1bd51b4cb47ddf9a6a0ae5",
+  "g2flash": {
+    "repository": "jimrandomh/g2flash",
+    "revision": "f6fdd42389563af9954c4e5321cdeaa02d9ff286",
+    "stock": "g2_2.3.0.24.bin",
+    "baseSha256": "187ccf2bcc5c17a212106e8a376745511e8289c4232b634a7ea94b9bf25a0979",
+    "outputSha256": "69da9e2b9ffdfd2d8f29359b7bab58ecd01b686942be067a3539a186af7a6b6d",
+    "revisionString": "Faceclaw/45",
+    "patchCount": 50
+  },
+  "lab": {
+    "repository": "baghdadhost-wq/G2-Virtual-Lab",
+    "revision": "58b8a682dc7f3f82fbe0561b0c4ca26b1ddbf525",
+    "scope": "behavioral layout and lens routing only"
+  },
+  "nativePrior": {
+    "repository": "baghdadhost-wq/G2-Virtual-Lab",
+    "revision": "a96b2623bbf089df1bf62e9d88ccfb5259634550",
+    "run": 47516036158,
+    "rawSha256": "c7b97cdaa82d1a0614cb1e6d5027a63885f6ec14be2675a777f457dea52b0e58",
+    "scope": "main reset to activation hold only; not full native boot"
+  },
+  "newFirmware": {
+    "status": "not-built",
+    "flashAuthorized": false
+  }
+}

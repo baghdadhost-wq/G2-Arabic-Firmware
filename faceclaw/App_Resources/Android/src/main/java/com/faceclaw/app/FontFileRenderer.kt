@@ -107,6 +107,61 @@ class FontFileRenderer private constructor() {
             }
         }
 
+        /** Logical single-line Arabic UI raster. StaticLayout performs bidi and
+         * contextual shaping; the signed top offset shares getFontMetrics' baseline.
+         * Packet: s16 top, u16 width, u16 height, coverage. Empty on rejection.
+         */
+        @JvmStatic
+        fun renderUiLine(path: String?, text: String?, sizePx: Float, gamma: Double): ByteArray {
+            if (path == null || text.isNullOrEmpty() || text.length > 512 ||
+                    !sizePx.isFinite() || sizePx <= 0 || sizePx > 512 ||
+                    text.any { it == '\n' || it == '\r' || it == '\u2028' || it == '\u2029' }) return ByteArray(0)
+            val typeface = loadTypeface(path) ?: return ByteArray(0)
+            try {
+                val paint = android.text.TextPaint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG)
+                paint.typeface = typeface
+                paint.textSize = sizePx
+                paint.color = Color.WHITE
+                val desired = android.text.Layout.getDesiredWidth(text, paint)
+                if (!desired.isFinite() || desired <= 0 || desired > 2048) return ByteArray(0)
+                val lineWidth = Math.ceil(desired.toDouble()).toInt().coerceAtLeast(1)
+                val layout = android.text.StaticLayout.Builder.obtain(text, 0, text.length, paint, lineWidth)
+                        .setAlignment(android.text.Layout.Alignment.ALIGN_NORMAL)
+                        .setTextDirection(android.text.TextDirectionHeuristics.FIRSTSTRONG_LTR)
+                        .setIncludePad(true)
+                        .setMaxLines(1)
+                        .build()
+                if (layout.lineCount != 1 || layout.getLineEnd(0) != text.length) return ByteArray(0)
+                val pad = Math.ceil((sizePx / 2).toDouble()).toInt()
+                val width = lineWidth + 2 * pad
+                val height = layout.height + 2 * pad
+                val top = -paint.fontMetricsInt.ascent - layout.getLineBaseline(0) - pad
+                if (width > 2048 || height > 256 || height <= 0 || top !in -256..0) return ByteArray(0)
+                val bitmap = coverageBitmap(width, height)
+                val pixels = try {
+                    val canvas = Canvas(bitmap)
+                    canvas.translate(pad.toFloat(), pad.toFloat())
+                    layout.draw(canvas)
+                    alphaPixels(bitmap)
+                } finally { bitmap.recycle() }
+                val painted = GlyphPacket.paintedColumnRange(pixels, width, height)
+                val left = if (painted == null) pad else Math.min(pad, painted[0])
+                val right = if (painted == null) pad + lineWidth else Math.max(pad + lineWidth, painted[1] + 1)
+                val image = GlyphPacket.packImageRegion(pixels, width, left, 0, right - left, height, gamma)
+                if (image.size != 4 + (right-left)*height) return ByteArray(0)
+                return ByteArray(image.size + 2).also {
+                    it[0] = top.toByte()
+                    it[1] = (top shr 8).toByte()
+                    image.copyInto(it, 2)
+                }
+            } catch (e: Exception) {
+                Log.w(TAG, "UI line render failed: $path", e)
+                return ByteArray(0)
+            } catch (e: OutOfMemoryError) {
+                return ByteArray(0)
+            }
+        }
+
         /**
          * Render a multi-line block of text wrapped to maxWidth, with line
          * breaking delegated to StaticLayout (so it matches Android text

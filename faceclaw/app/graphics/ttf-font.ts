@@ -188,7 +188,7 @@ export class TtfFont implements GlyphFont {
   }
 
   private nativeLine(text: string): ArabicLine | null {
-    if (!global.isIOS || !this.usesContextualWrap(text) || text.length>512) return null;
+    if (!(global.isIOS || global.isAndroid) || !this.usesContextualWrap(text) || text.length>512) return null;
     const cached=this.nativeLines.get(text);
     if(cached!==undefined) return cached;
     let line: ArabicLine | null=null;

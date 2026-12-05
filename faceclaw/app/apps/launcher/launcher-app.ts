@@ -1,3 +1,6 @@
+import { getStringSetting } from "../../native/settings-store";
+import { SETTINGS_LANGUAGE_KEY, normalizeSettingsLanguage } from "../../ui/dashboard/settings-labels";
+import { launcherDisplayLabel } from "./launcher-labels";
 import { getDefaultSmallFont } from "../../graphics/ui-fonts";
 import { truncateText } from "../../graphics/textwrap";
 import { DrawOp, type AnimatedListClip, type ListCall, type PlacedDisplayList } from "../../graphics/display-list";
@@ -85,7 +88,10 @@ function appCell(app: LauncherAppEntry): LauncherAppCell {
 function describeEntry(entry: LauncherGridEntry) {
   const size = iconGridIconSize();
   return {
-    label: entry.label,
+    label: entry.kind === "app"
+      ? launcherDisplayLabel(entry.appId, entry.label, getDefaultSmallFont(),
+          normalizeSettingsLanguage(getStringSetting(SETTINGS_LANGUAGE_KEY,"ar")))
+      : entry.label,
     icon: entry.kind === "app"
       ? entry.renderIcon?.(size) ?? renderIcon(entry.icon, size)
       : renderIcon("folder-filled", size),
