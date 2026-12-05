@@ -42,7 +42,7 @@
       "status": "not-authorized"
     }
   },
-  "apps": "batch-four source implemented; qualification pending",
+  "apps": "batch-four bounded tests passed; debug Android and unsigned iOS built; offline only",
   "batchOne": {
     "v2": {
       "status": "passed bounded startup and isolated ARM tests",
@@ -106,8 +106,45 @@
     "mramHeadroom": 42948
   },
   "batchFour": {
-    "status": "pending",
+    "status": "passed bounded verification",
     "scope": "fixed timer/calculator labels, Arabic mode aliases, teleprompter reading preferences, offline app encoder against exact /4 parser",
-    "physicalTransportEnabled": false
+    "physicalTransportEnabled": false,
+    "runs": [
+      47558123482,
+      47558123475,
+      47558123458,
+      47558123519,
+      47558123556,
+      47558123511,
+      47558123492
+    ],
+    "host": {
+      "total": 1576,
+      "passed": 1572,
+      "failed": 0,
+      "skipped": 4
+    },
+    "androidArtifact": 15949086601,
+    "iosArtifact": 15949855082,
+    "iosNativeTests": "passed in this run; prior timing failure not proven fixed",
+    "previewArtifact": 15947904721
+  },
+  "batchFive": {
+    "status": "offline RC audit pending; production blocked",
+    "manifest": "firmware/offline-rc.json",
+    "productionReleaseAuthorized": false,
+    "physicalFlashAuthorized": false,
+    "blockers": [
+      "fullBoot",
+      "realDisplay",
+      "realLink",
+      "physicalRecovery",
+      "stockCompatibility",
+      "localization",
+      "liveAppTransport",
+      "androidNativeExecution",
+      "deviceAppInstall",
+      "authorization"
+    ]
   }
 }

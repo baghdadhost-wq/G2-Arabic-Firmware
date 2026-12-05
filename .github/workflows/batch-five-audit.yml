@@ -1,0 +1,37 @@
+name: Batch five offline RC evidence and release gate
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'firmware/offline-rc.json'
+      - 'qualification/audit-offline-rc.py'
+      - 'qualification/test-offline-rc.py'
+      - '.github/workflows/batch-five-audit.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  offline-audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Test fail-closed production policy
+        run: |
+          python3 qualification/test-offline-rc.py
+          rc=0
+          python3 qualification/audit-offline-rc.py --require-production || rc=$?
+          test "$rc" = 2
+      - name: Verify exact historical run and artifact identities and content
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 qualification/audit-offline-rc.py --out "$RUNNER_TEMP/offline-rc-audit.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: offline-rc-audit-report
+          path: ${{ runner.temp }}/offline-rc-audit.json
+          if-no-files-found: error

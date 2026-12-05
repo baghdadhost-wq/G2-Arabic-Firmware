@@ -1,24 +1,13 @@
 # G2 Arabic Firmware
-
-Independent Arabic-first Faceclaw companion project for Even Realities G2. GPL-3.0 Faceclaw source is imported from an immutable reviewed revision into `faceclaw/`, with its original license and credits. Existing projects are read-only references.
-
+Independent Arabic-first Faceclaw experimental firmware and companion for Even Realities G2. Original GPL-3.0 license and credits retained in faceclaw/. Other repositories are read-only references.
+## Current evaluation candidate
+**G2Arabic/4 — offline qualified, not approved for physical flashing.**
+Exact firmware source 161b1780df609dcb70ec953327be1e5b5107a130; candidate SHA256 1b428b309b872e77dcb23a95ff97c91262ca8dc3578e7bf6e713cf887ba13881. Base stock 2.3.0.24 only, not the user's 2.4.0.24 backup. See [firmware lock](firmware/experiment-4-lock.json), [acceptance state](firmware/acceptance-state.json), [offline candidate manifest](firmware/offline-rc.json), [final gate](firmware/BATCH_FIVE.md).
+- [Firmware CI](https://github.com/baghdadhost-wq/G2-Arabic-Firmware/actions/runs/47557044729): exact ARM renderer/wire/sequence, stress, bounded startup and modeled OTA passed.
+- [App offline integration](https://github.com/baghdadhost-wq/G2-Arabic-Firmware/actions/runs/47558123458): exact app-generated fixture passed with pinned firmware parser. Existing live compatibility unchanged.
+- [Android debug APK](https://github.com/baghdadhost-wq/G2-Arabic-Firmware/actions/runs/47558123511/artifacts/15949086601), [unsigned iOS IPA](https://github.com/baghdadhost-wq/G2-Arabic-Firmware/actions/runs/47558123492/artifacts/15949855082): experimental phone artifacts, not approved for connection or flashing. Original archive retention applies.
 ## Source pins
-- Faceclaw Extended: `35821573380445408b1bd51b4cb47ddf9a6a0ae5` (already contains Arabic contextual shaping, reduced bidi, Amiri font provisioning and teleprompter RTL work).
-- Original Faceclaw base: `9d8d25092fed24c700c5b55da09f3251a8a2090e`.
-- Compatible g2flash reference: `f6fdd42389563af9954c4e5321cdeaa02d9ff286` (Faceclaw/45). Not modified or flashed.
-
-## Scope / acceptance
-Import complete companion sources, verify font assets and host tests, improve Arabic rendering and localization, then build and verify Android/iOS independently. Native glasses firmware modifications are a separate later gate. No physical flashing or safety claim. Existing upstream CI evidence is not evidence of this repository's own builds.
-
-## Status
-Source import verified: commit `9b178fb6c2f9a3d09646159420d652f7b57cccb0`, [run 47542011709](https://github.com/baghdadhost-wq/G2-Arabic-Firmware/actions/runs/47542011709), import job passed with exact Git tree equality. First attempt [47541939098](https://github.com/baghdadhost-wq/G2-Arabic-Firmware/actions/runs/47541939098) correctly rejected line-ending normalization; fixed with direct Git tree import. Host qualification is separate; check actual run conclusion. After import: `cd faceclaw && npm ci && npm run fonts:arabic && npm test`. The Amiri font is selectable in Display UI font settings; the original default is retained pending native layout validation.
-
-No vendor firmware binaries, private data, signing keys or automatic flashing.
-
-## Next development checkpoint
-1. Check the host run above and fix actual failures without weakening tests.
-2. Qualify native Arabic glyph placement, mixed-direction layout, and font selection on Android/iOS; translate interface labels independently.
-3. Add standalone Android/iOS build workflows at the root (the copied upstream workflows under faceclaw/.github are reference files, not active workflows).
-4. Keep g2flash pinned and read-only until a demonstrated firmware-side limitation requires changes; qualify exact firmware on the emulator before any physical test.
-
-All work must stay in this repository. Do not edit Faceclaw-Extended, G2-Virtual-Lab, G2-Development-Hub, Even-G2 or the original upstream projects. No claim of native Arabic firmware, complete localization, signed app or verified physical display.
+Faceclaw Extended 35821573380445408b1bd51b4cb47ddf9a6a0ae5; original Faceclaw 9d8d25092fed24c700c5b55da09f3251a8a2090e; g2flash f6fdd42389563af9954c4e5321cdeaa02d9ff286.
+The reference integration-lock.json concerns original Faceclaw/45 patch compatibility, not the independently built /4 experiment. Do not substitute it for the experiment lock.
+## Limitations
+No full boot, actual dual-lens output, physical inter-arm synchronization, physical interrupted-write recovery, complete localization or approved live /4 companion transport. No vendor binary artifacts, signing keys, private data or automatic physical flashing. See HANDOFF.md and BATCH_FIVE.md. All work stays in this repository.

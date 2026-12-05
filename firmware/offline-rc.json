@@ -1,0 +1,142 @@
+{
+  "schema": "g2-arabic-offline-rc/1",
+  "name": "G2Arabic/4 offline evaluation candidate",
+  "sourceCommit": "385440169fdd18f5cf692750f7b8aa6c100a7ecc",
+  "firmwareSourceCommit": "161b1780df609dcb70ec953327be1e5b5107a130",
+  "firmwareSha256": "1b428b309b872e77dcb23a95ff97c91262ca8dc3578e7bf6e713cf887ba13881",
+  "stockVersion": "2.3.0.24",
+  "stockSha256": "187ccf2bcc5c17a212106e8a376745511e8289c4232b634a7ea94b9bf25a0979",
+  "runs": [
+    {
+      "id": 47557044729,
+      "head": "161b1780df609dcb70ec953327be1e5b5107a130",
+      "scope": "exact v4 bounded native tests"
+    },
+    {
+      "id": 47558123482,
+      "head": "385440169fdd18f5cf692750f7b8aa6c100a7ecc",
+      "scope": "host regressions"
+    },
+    {
+      "id": 47558123475,
+      "head": "385440169fdd18f5cf692750f7b8aa6c100a7ecc",
+      "scope": "Core Text diagnostic"
+    },
+    {
+      "id": 47558123458,
+      "head": "385440169fdd18f5cf692750f7b8aa6c100a7ecc",
+      "scope": "exact v4 offline app packet"
+    },
+    {
+      "id": 47558123519,
+      "head": "385440169fdd18f5cf692750f7b8aa6c100a7ecc",
+      "scope": "reference and independent behavioral tests"
+    },
+    {
+      "id": 47558123556,
+      "head": "385440169fdd18f5cf692750f7b8aa6c100a7ecc",
+      "scope": "reference native rebuild"
+    },
+    {
+      "id": 47558123511,
+      "head": "385440169fdd18f5cf692750f7b8aa6c100a7ecc",
+      "scope": "debug APK"
+    },
+    {
+      "id": 47558123492,
+      "head": "385440169fdd18f5cf692750f7b8aa6c100a7ecc",
+      "scope": "unsigned IPA and native simulator suite"
+    }
+  ],
+  "artifacts": [
+    {
+      "run": 47558123511,
+      "id": 15949086601,
+      "name": "Faceclaw-Arabic-debug-apk",
+      "zipSha256": "6917e2ab017f8f2ec571eae5bc48c9c29b8e245b370d81e56253077741cf0c6c",
+      "member": "Faceclaw-Arabic-debug.apk",
+      "memberSha256": "4eb17ee7147d51f70a36e5ca07eecb8dc4dcabe413683d88dcddb2a2c569bd89",
+      "kind": "apk"
+    },
+    {
+      "run": 47558123492,
+      "id": 15949855082,
+      "name": "Faceclaw-Arabic-unsigned-ipa",
+      "zipSha256": "046b607730e54624453dcb583ae885a4fb26a380d679f24518a5caf51cab5155",
+      "member": "Faceclaw-Arabic-unsigned.ipa",
+      "memberSha256": "6b7086b25bea0280f73e3cbc58e25cd3e1cf3cb1a01d68bc139c0fec9046ab79",
+      "kind": "ipa"
+    },
+    {
+      "run": 47558123492,
+      "id": 15949546585,
+      "name": "ios-native-test-reports",
+      "zipSha256": "8e17bdfac60d976a4e0e507a544cf6baa5f2ce1c35186dafa24a17809819626e",
+      "kind": "ios-tests"
+    },
+    {
+      "run": 47558123458,
+      "id": 15947904721,
+      "name": "app-firmware-preview-evidence",
+      "zipSha256": "5bd6eaf33552a6605fed21b7165cfdc1d1d1c6f044a06fe2f448fc9bde593ff2",
+      "kind": "preview"
+    },
+    {
+      "run": 47557044729,
+      "id": 15948870496,
+      "name": "v4-startup-evidence",
+      "zipSha256": "769b26e7a8f7fe553f6aa55aa987dd6f1212c355af51a6673328abc09229f31e",
+      "kind": "startup"
+    },
+    {
+      "run": 47557044729,
+      "id": 15948586033,
+      "name": "v4-ota-and-boot-integrity",
+      "zipSha256": "0094cb358bdffb1ac4b30f6b43558e37c33e30b403bc83ac730067ecc75ee92e",
+      "kind": "ota"
+    },
+    {
+      "run": 47557044729,
+      "id": 15948475661,
+      "name": "v4-build-evidence",
+      "zipSha256": "94704fdd4f9122f594b0338b4e76352ad227a1f59ca9848426c2bc277fe0529b",
+      "kind": "build"
+    },
+    {
+      "run": 47557044729,
+      "id": 15948057625,
+      "name": "v4-wire-render-evidence",
+      "zipSha256": "e07da58c0a63aff12565c120d44c3ca61bc6556ae272ac8abbe9be67241cf30b",
+      "kind": "wire"
+    },
+    {
+      "run": 47557044729,
+      "id": 15947418791,
+      "name": "v4-thumb-render-evidence",
+      "zipSha256": "7b045f536fd37722ffa622e7ce87930624950d9570269c2c442b8b38cdc99601",
+      "kind": "thumb"
+    },
+    {
+      "run": 47557044729,
+      "id": 15947398823,
+      "name": "v4-integrated-list-evidence",
+      "zipSha256": "d2ecb23878ad6c7c24c4cf6418e300ea70cabda8cd1a8c72c259f01766ff0ea0",
+      "kind": "sequence"
+    }
+  ],
+  "physicalFlashAuthorized": false,
+  "productionReleaseAuthorized": false,
+  "liveTransportEnabled": false,
+  "blocked": {
+    "fullBoot": "Original activation hold; no complete reset-to-UI proof",
+    "realDisplay": "No panel output capture",
+    "realLink": "No physical BLE/inter-arm sync",
+    "physicalRecovery": "No interrupted flash recovery on actual bootloader",
+    "stockCompatibility": "User backup 2.4.0.24 is a different unqualified base",
+    "localization": "Partial app and native subset; not stock menus or complete UBA",
+    "liveAppTransport": "Private opcode only in offline encoder; existing compatibility rejects G2Arabic/4",
+    "androidNativeExecution": "Prior Android real raster emulator attempt blocked by unavailable KVM; APK build is not execution",
+    "deviceAppInstall": "iOS unsigned; no actual phone install or physical glasses test",
+    "authorization": "Separate explicit permission required for physical writes"
+  }
+}
