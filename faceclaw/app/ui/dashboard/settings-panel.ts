@@ -1,4 +1,5 @@
 import { getDefaultSmallFont } from "../../graphics/ui-fonts";
+import { settingsDisplayLabel } from "./settings-labels";
 import { GrayImage, type UiFont } from "../../graphics/image";
 import { wrapText } from "../../graphics/textwrap";
 import { InputEvent } from "../gestures";
@@ -78,8 +79,11 @@ export class SettingsPanelLayer implements Layer {
       rowGap: ROW_GAP,
       highlight: { radius: 6 },
       getHeight: () => listRowHeight(getDefaultSmallFont()),
-      draw: ({ image, item, x, y, selected }) => {
-        image.drawText(getDefaultSmallFont(), x + ROW_TEXT_X, y + LIST_ROW_TEXT_INSET, item.label, selected ? 255 : 200);
+      draw: ({ image, item, x, y, width, selected }) => {
+        const font = getDefaultSmallFont();
+        const label = settingsDisplayLabel(item.label, font);
+        const textX = label === item.label ? x + ROW_TEXT_X : Math.max(x + ROW_TEXT_X, x + width - ROW_TEXT_X - Math.ceil(font.measureText(label)));
+        image.drawText(font, textX, y + LIST_ROW_TEXT_INSET, label, selected ? 255 : 200);
       },
     });
     this.rightMenu = new Menu<MenuItem>({
@@ -104,7 +108,10 @@ export class SettingsPanelLayer implements Layer {
             ctx: this.paintCtx!,
           });
         } else {
-          image.drawText(getDefaultSmallFont(), x + ROW_TEXT_X, y + LIST_ROW_TEXT_INSET, item.label,
+          const font = getDefaultSmallFont();
+          const label = settingsDisplayLabel(item.label, font);
+          const textX = label === item.label ? x + ROW_TEXT_X : Math.max(x + ROW_TEXT_X, x + width - ROW_TEXT_X - Math.ceil(font.measureText(label)));
+          image.drawText(font, textX, y + LIST_ROW_TEXT_INSET, label,
             disabled ? 70 : selected ? 255 : 200);
         }
       },

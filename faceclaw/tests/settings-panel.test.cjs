@@ -21,7 +21,8 @@ const menuCore = require('../.test-build/app/ui/menu-core.js');
 const { BdfFont } = load('app/graphics/bdffont.ts', { '@nativescript/core': {} });
 const font = BdfFont.parse(fs.readFileSync(path.join(__dirname, '../app/fonts/terminus/ter-u12n.bdf'), 'utf8'));
 const textwrap = load('app/graphics/textwrap.ts', {});
-const fonts = { getDefaultSmallFont: () => font };
+let fontOverride = null;
+const fonts = { getDefaultSmallFont: () => fontOverride ?? font };
 const menu = load('app/ui/menu.ts', {
   './menu-animation-pref': require('../.test-build/app/ui/menu-animation-pref.js'), './animation-speed': require('../.test-build/app/ui/animation-speed.js'), '../native/settings-store': { getStringSetting: (_key, fallback) => fallback }, '../graphics/screen-size': { screenWidth: () => 640, screenHeight: () => 480 },
   '../graphics/image': graphics, '../graphics/textwrap': textwrap, '../graphics/ui-fonts': fonts,
@@ -31,6 +32,7 @@ const menu = load('app/ui/menu.ts', {
 let yields = 0;
 const { SettingsPanelLayer } = load('app/ui/dashboard/settings-panel.ts', {
   '../../graphics/ui-fonts': fonts, '../../graphics/image': graphics, '../../graphics/textwrap': textwrap,
+  './settings-labels': load('app/ui/dashboard/settings-labels.ts', {}),
   '../gestures': {}, '../layers': {}, '../menu': menu, '../menu-core': menuCore, '../metrics': metrics,
   '../shell/shell': { shell: { yieldFocusToSidebar: () => yields++ } },
 });
@@ -214,4 +216,33 @@ test('the description band follows a row that goes away without any input', asyn
   // Something outside the panel took the row away (the watch app got installed) and asked for a repaint.
   offered = false;
   assert.equal(bandDrawn(), false, 'the row now selected has no help text, so none is left showing');
+});
+
+test('Arabic section labels are rendered without changing navigation keys', async () => {
+  const calls=[];
+  const arabicFont=Object.create(font);
+  Object.defineProperty(arabicFont,'path',{value:'/fonts/Amiri-Regular.ttf'});
+  arabicFont.measureText=s=>[...s].length*6;
+  arabicFont.drawText=(_image,x,y,s)=>calls.push({x,y,s});
+  fontOverride=arabicFont;
+  try {
+    const p=panel();
+    p.paint();
+    assert.ok(calls.some(c=>c.s==='الشاشة'));
+    assert.ok(calls.some(c=>c.s==='الصوت'));
+    assert.ok(calls.some(c=>c.s==='حول'));
+    assert.ok(!calls.some(c=>c.s==='Display'));
+    await p.input('click'); await p.input('click');
+    assert.deepEqual(p.selected,['Brightness']);
+    p.layer.focusSection('Voice');
+    await p.input('double-click');
+  } finally { fontOverride=null; }
+});
+test('settings translation preserves unknown labels and English-font fallback',()=>{
+  const {settingsDisplayLabel}=load('app/ui/dashboard/settings-labels.ts',{});
+  assert.equal(settingsDisplayLabel('Display',{}),'Display');
+  assert.equal(settingsDisplayLabel('Display',{path:'/fonts/Roboto-Light.ttf'}),'Display');
+  assert.equal(settingsDisplayLabel('Display',{path:'/fonts/Amiri-Regular.ttf'}),'الشاشة');
+  assert.equal(settingsDisplayLabel('Unmapped',{path:'/fonts/Amiri-Regular.ttf'}),'Unmapped');
+  assert.equal(settingsDisplayLabel('constructor',{path:'/fonts/Amiri-Regular.ttf'}),'constructor');
 });

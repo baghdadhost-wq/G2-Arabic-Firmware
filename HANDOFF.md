@@ -15,3 +15,6 @@ Native glyph raster and contextual mark placement, real Arabic line wrapping, me
 
 - Android retry 47542996639 reached SDK setup; action default packages included obsolete `tools`, which returned package not found. Set action packages to platform-tools only; retain explicit SDK36, NDK, CMake and artifact checks.
 - Host retry 47542996697 and iOS 47542996679 still running when this batch was prepared. Add cluster-preserving truncation for Arabic marks and supplementary codepoints; keep existing one-cluster minimum at tiny widths and preserve ASCII behavior. New test cases included; no full grapheme-break or native positioning claim.
+
+- Candidate 0bc105f51ff51f0a4b7e293de78055ccb6e721ce workflows host 47543151687, iOS 47543151689, Android 47543151696 (not completed at checkpoint).
+- First settings localization scope: 13 section headings and 4 standard row labels, only display text changes for Amiri; right-align translated labels, preserve English internal keys and callbacks. Other fonts remain English. Custom-rendered rows, submenu values, independent language preference, complete RTL layout and physical rendering remain pending. Tests cover real settings panel paint and navigation, unknown-label fallback. CI pending.
