@@ -1,0 +1,10 @@
+# G2 Arabic Firmware — handoff
+
+## Confirmed baseline
+- Source imported exactly at 9b178fb6c2f9a3d09646159420d652f7b57cccb0 from immutable Faceclaw-Extended revision 35821573380445408b1bd51b4cb47ddf9a6a0ae5.
+- Run 47542011709 passed both jobs. Host tests 1544 passed, 0 failed, 4 skipped (1548 total); font provisioning and 4 font-audit tests passed. Amiri coverage: 36/36 base letters, 151/151 presentation forms, 22/22 basic marks, 28/62 extended marks, 16/16 digits/punctuation.
+- Candidate ad46beb9f69d7ce15f706843c5521f278ea29067 adds Arabic UI policy, Amiri default for fresh G2 settings subject to native line-height checks, original fallback, automatic logical Arabic processing for Amiri only, no reordering of already-shaped lines, four pure tests and standalone iOS CI. Runs 47542480628 (host), 47542480718 (iOS) pending at checkpoint.
+- Next candidate adds Arabic font-picker preview and Android debug APK workflow. Check exact-commit results before marking verified.
+
+## Remaining
+Native glyph raster and contextual mark placement, real Arabic line wrapping, menu localization and RTL layout, Android/iOS build and physical display verification. Native firmware-side Arabic is not implemented; g2flash remains a pinned reference and no firmware is flashed. No vendor binaries, signing keys, or physical claims. Preserve all other repositories read-only.

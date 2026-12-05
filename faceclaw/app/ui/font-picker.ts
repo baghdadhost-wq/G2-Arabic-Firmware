@@ -152,6 +152,10 @@ export class FontPickerLayer implements Layer {
     const rowsHeight = ROWS.length * rowHeight;
     const bottom = height - padding.bottom;
     const preview = this.previewFont();
+    // Show the actual script when previewing the Arabic face, using the same
+    // TtfFont drawing path as ordinary UI text. Other faces keep their sample.
+    const arabic = preview instanceof TtfFont && preview.path.endsWith("/Amiri-Regular.ttf");
+    const previewText = arabic ? "مرحبا بالعالم 123" : PREVIEW_TEXT;
     const info = `Line height: ${preview.lineHeight}px`;
 
     // Preview under the rows, where its sample line and the info line fit
@@ -161,8 +165,9 @@ export class FontPickerLayer implements Layer {
       this.menu.paint(image, { x: rowX - ROW_TEXT_INSET, y: rowsTop, width: rowWidth + 2 * ROW_TEXT_INSET, height: rowsHeight }, focused);
       image.drawLine(rowX - ROW_TEXT_INSET, previewTop, rowX + rowWidth + ROW_TEXT_INSET, previewTop, 60);
       const sample =
-        preview.measureText(PREVIEW_TEXT) <= rowWidth + 2 * ROW_TEXT_INSET ? PREVIEW_TEXT : "The quick brown fox 0123";
-      preview.drawText(image, rowX - 4, previewTop + 8, sample, 230);
+        preview.measureText(previewText) <= rowWidth + 2 * ROW_TEXT_INSET ? previewText : arabic ? "مرحبا 123" : "The quick brown fox 0123";
+      const sampleX = arabic ? Math.max(rowX - 4, rowX + rowWidth - Math.ceil(preview.measureText(sample))) : rowX - 4;
+      preview.drawText(image, sampleX, previewTop + 8, sample, 230);
       image.drawText(font, rowX - 4, previewTop + 8 + preview.lineHeight + 6, info, 110);
       return image;
     }
@@ -174,12 +179,13 @@ export class FontPickerLayer implements Layer {
     const dividerX = rowX + columnWidth + 2 * ROW_TEXT_INSET;
     image.drawLine(dividerX, rowsTop, dividerX, Math.min(rowsTop + rowsHeight, bottom), 60);
     const previewX = dividerX + 12;
-    const lines = wrapText(preview, PREVIEW_TEXT, width - padding.right - previewX);
+    const lines = wrapText(preview, previewText, width - padding.right - previewX);
     const infoY = bottom - font.lineHeight;
     let y = rowsTop + 4;
     for (const line of lines) {
       if (y + preview.lineHeight > infoY - 6) break;
-      preview.drawText(image, previewX, y, line, 230);
+      const lineX = arabic ? Math.max(previewX, width - padding.right - Math.ceil(preview.measureText(line))) : previewX;
+      preview.drawText(image, lineX, y, line, 230);
       y += preview.lineHeight;
     }
     image.drawText(font, previewX, Math.min(infoY, y + 6), info, 110);
