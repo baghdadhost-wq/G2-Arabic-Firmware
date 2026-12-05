@@ -111,6 +111,7 @@
     "../app/apps/t3code/t3-transcript.ts",
     "../app/apps/t3code/t3-glance.ts",
     "../app/apps/t3code/t3-launch.ts",
-    "../app/apps/teleprompter/script-layout.ts"
+    "../app/apps/teleprompter/script-layout.ts",
+    "../app/graphics/arabic-ui-policy.ts"
   ]
 }

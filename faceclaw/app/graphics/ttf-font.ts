@@ -26,6 +26,7 @@ import { allocateFontFingerprintId, type Glyph } from "./bdffont";
 import { GrayImage, coverageToNibble, type GlyphFont } from "./image";
 import { toUint8Array } from "../util/array-util";
 import { fontRenderer } from "../native/font-renderer";
+import { ARABIC_UI_FONT, prepareArabicUiText } from "./arabic-ui-policy";
 
 declare const global: any;
 
@@ -115,7 +116,7 @@ export class TtfFont implements GlyphFont {
    * for wrapping and truncation.
    */
   measureText(text: string): number {
-    const cps = toCodePoints(text);
+    const cps = toCodePoints(this.prepareUiText(text));
     let width = 0;
     let maxWidth = 0;
     for (let i = 0; i < cps.length; i++) {
@@ -140,7 +141,7 @@ export class TtfFont implements GlyphFont {
    * line (baseline at y + ascent), matching GrayImage.drawText.
    */
   drawText(image: GrayImage, x: number, y: number, text: string, value: number): void {
-    const cps = toCodePoints(text);
+    const cps = toCodePoints(this.prepareUiText(text));
     let penX = x;
     let lineY = y;
     for (let i = 0; i < cps.length; i++) {
@@ -161,6 +162,13 @@ export class TtfFont implements GlyphFont {
         penX += this.kernBetween(cp, next);
       }
     }
+  }
+
+  private prepareUiText(text: string): string {
+    // Apply only to the verified Arabic face. Existing explicitly shaped
+    // text stays in its caller-provided order; other faces are unchanged.
+    return this.path.slice(this.path.lastIndexOf("/") + 1) === ARABIC_UI_FONT
+      ? prepareArabicUiText(text) : text;
   }
 
   private advanceOf(codePoint: number): number {

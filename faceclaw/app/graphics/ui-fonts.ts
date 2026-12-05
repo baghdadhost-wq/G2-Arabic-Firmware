@@ -11,6 +11,7 @@
 import { getFont, type BdfFont } from "./bdffont";
 import type { UiFont } from "./image";
 import { TtfFont } from "./ttf-font";
+import { ARABIC_UI_FONT, chooseArabicUiSize } from "./arabic-ui-policy";
 import { ensurePreinstalledFonts, getInstalledFont, installedFontPath } from "./installed-fonts";
 import { getStringSetting, onSettingsStoreChanged, setStringSetting } from "../native/settings-store";
 import { GLASSES_TYPE_KEY, isRayNeoIoConfigured } from "./screen-size";
@@ -86,8 +87,13 @@ export function defaultUiFontSize(): number {
   return isRayNeoIoConfigured() ? RAYNEO_IO_DEFAULT_UI_FONT_SIZE : DEFAULT_UI_FONT_SIZE;
 }
 
-/** Default UI font when the user has never picked one: Roboto Light at the default size. */
+/** Arabic edition: choose a metric-qualified Amiri font on fresh G2 settings. */
 function defaultUiFont(): UiFontSelection {
+  if (!isRayNeoIoConfigured()) {
+    const path = installedFontPath(ARABIC_UI_FONT);
+    const size = chooseArabicUiSize(defaultUiFontSize(), candidate => uiFontSizeAllowed(path, candidate));
+    if (size !== null) return { kind: "ttf", file: ARABIC_UI_FONT, size };
+  }
   return { kind: "ttf", file: "Roboto-Light.ttf", size: defaultUiFontSize() };
 }
 
