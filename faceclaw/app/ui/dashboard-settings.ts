@@ -1813,6 +1813,9 @@ type EnumSettingMenuOptions<T> = SettingsMenuOptions<T> & {
    * and returns what to run when the picker closes.
    */
   pickerFooter?: { text: () => string; open: (repaint: () => void) => () => void }
+  /** Display-only translation for the settings panel. Canonical values never change. */
+  localizeLabel?: (label: string) => string;
+  localizeValue?: (value: string) => string;
 }
 
 export function enumSettingMenuItem<TValue extends string, TId extends string = string>(
@@ -1834,25 +1837,33 @@ export function enumSettingMenuItem<TValue extends string, TId extends string = 
           opts?.onChange?.(ctx, value, oldValue);
           ctx.stack.pop();
         },
-        render: ({ image, x, y, disabled }) => {
+        render: ({ image, x, y, width, disabled }) => {
           const selected = setting.get() === value ? " *" : "";
+          const font = getDefaultSmallFont();
+          const raw = setting.displayValue(value);
+          const localized = opts?.localizeValue?.(raw) ?? raw;
+          const display = `${localized}${selected}`;
+          const textX = raw === localized ? x : Math.max(x, x + width - Math.ceil(font.measureText(display)));
           image.drawText(
-            getDefaultSmallFont(),
-            x,
+            font,
+            textX,
             y + LIST_ROW_TEXT_INSET,
-            `${setting.displayValue(value)}${selected}`,
+            display,
             disabled ? 70 : 200,
           );
         },
       }));
       const footer = opts?.pickerFooter;
-      openModalMenu(ctx, label, items, Math.max(0, setting.values.indexOf(current)), {
+      openModalMenu(ctx, opts?.localizeLabel?.(label) ?? label, items, Math.max(0, setting.values.indexOf(current)), {
         footer: footer?.text,
         onClosed: footer?.open(() => ctx.actions.requestRender()),
       });
     },
     render: ({ image, x, y, width, text }) => {
-      drawRightValueMenuItem(image, getDefaultSmallFont(), x, y, width, text ?? label, setting.displayValue(setting.get()));
+      const title = opts?.localizeLabel?.(label) ?? text ?? label;
+      const raw = setting.displayValue(setting.get());
+      const value = opts?.localizeValue?.(raw) ?? raw;
+      drawRightValueMenuItem(image, getDefaultSmallFont(), x, y, width, title, value);
     },
   };
 }

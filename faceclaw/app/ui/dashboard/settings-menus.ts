@@ -1,7 +1,7 @@
 import { remoteInputMenuItem } from "./remote-input-menu";
 import { knownFolders } from "@nativescript/core";
 import { getStringSetting, setStringSetting } from "../../native/settings-store";
-import { SETTINGS_LANGUAGE_KEY, normalizeSettingsLanguage, settingsDisplayLabel } from "./settings-labels";
+import { SETTINGS_LANGUAGE_KEY, normalizeSettingsLanguage, settingsDisplayLabel, settingsDisplayValue } from "./settings-labels";
 import { getDefaultSmallFont } from "../../graphics/ui-fonts";
 import type { GrayImage } from "../../graphics/image";
 import { getDashboardLogo } from "../../graphics/logo";
@@ -77,7 +77,7 @@ import {
   whisperServerModelSetting,
   whisperServerUrlSetting,
   screenFadeSetting,
-  enumSettingMenuItem,
+  enumSettingMenuItem as baseEnumSettingMenuItem,
   firmwareDebugFlagsSetting,
   lockScreenEnabledSetting,
   menuAnimationSetting,
@@ -118,6 +118,13 @@ export const NOTIFICATIONS_SETTINGS_SECTION = "Notifications";
 export function createSettingsPanelLayer(): SettingsPanelLayer {
   return new SettingsPanelLayer(settingsSections(), currentInterfaceLanguage);
 }
+
+/** Only this settings tree supplies locale callbacks; unrelated app menus keep their behavior. */
+const enumSettingMenuItem: typeof baseEnumSettingMenuItem = (setting, opts) => baseEnumSettingMenuItem(setting, {
+  ...opts,
+  localizeLabel: label => settingsDisplayLabel(label, getDefaultSmallFont(), currentInterfaceLanguage()),
+  localizeValue: value => settingsDisplayValue(value, getDefaultSmallFont(), currentInterfaceLanguage()),
+});
 
 function currentInterfaceLanguage() {
   return normalizeSettingsLanguage(getStringSetting(SETTINGS_LANGUAGE_KEY, "ar"));

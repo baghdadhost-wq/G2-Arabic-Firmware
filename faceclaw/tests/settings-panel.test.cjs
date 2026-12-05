@@ -277,3 +277,14 @@ test('panel passes translated render labels while callback identity stays canoni
     assert.deepEqual(selected,['Brightness']);
   } finally {fontOverride=null;}
 });
+
+test('known enum values translate without mutating raw values or unknown inputs',()=>{
+  const {settingsDisplayValue}=load('app/ui/dashboard/settings-labels.ts',{});
+  const f={path:'/fonts/Amiri-Regular.ttf'};
+  for (const [raw,ar] of [['Auto','تلقائي'],['Full Screen','ملء الشاشة'],['24-hour','24 ساعة'],['Celsius','مئوية'],['Right','يمين']]) {
+    assert.equal(settingsDisplayValue(raw,f,'ar'),ar);
+    assert.equal(settingsDisplayValue(raw,f,'en'),raw);
+    assert.equal(settingsDisplayValue(raw,{},'ar'),raw);
+  }
+  for(const raw of ['97','custom-model','constructor','https://example.com']) assert.equal(settingsDisplayValue(raw,f,'ar'),raw);
+});
