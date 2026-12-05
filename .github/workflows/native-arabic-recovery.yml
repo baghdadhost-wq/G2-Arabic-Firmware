@@ -1,0 +1,53 @@
+name: Exact Arabic firmware offline OTA recovery qualification
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'firmware/test-ota-recovery.py'
+      - 'firmware/experiment-1-lock.json'
+      - '.github/workflows/native-arabic-recovery.yml'
+permissions:
+  contents: read
+jobs:
+  offline-ota:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Reconstruct exact experiment privately
+        run: |
+          set -euo pipefail
+          checkout() {
+            git init "$RUNNER_TEMP/$1"
+            git -C "$RUNNER_TEMP/$1" remote add origin "https://github.com/$2.git"
+            git -C "$RUNNER_TEMP/$1" fetch --depth 1 origin "$3"
+            git -C "$RUNNER_TEMP/$1" checkout --detach FETCH_HEAD
+            test "$(git -C "$RUNNER_TEMP/$1" rev-parse HEAD)" = "$3"
+          }
+          checkout g2flash jimrandomh/g2flash f6fdd42389563af9954c4e5321cdeaa02d9ff286
+          python3 qualification/check-firmware-contract.py "$RUNNER_TEMP/g2flash"
+          mkdir -p "$RUNNER_TEMP/experiment" "$RUNNER_TEMP/generated"
+          curl --fail --location --retry 3 --max-time 120 --max-filesize 20000000 https://cdn.evenreal.co/firmware/1dbdf37b03a1169c384945e94d671371.bin -o "$RUNNER_TEMP/g2_2.3.0.24.bin"
+          node faceclaw/scripts/fetch-arabic-font.cjs
+          sudo apt-get update
+          sudo apt-get install -y python3-pil python3-fonttools clang
+          python3 firmware/shaping/generate-forms.py "$RUNNER_TEMP/generated/arabic_forms.h"
+          /usr/bin/python3 firmware/dynamic/generate-atlas.py faceclaw/app/fonts/ttf/Amiri-Regular.ttf "$RUNNER_TEMP/generated/arabic_atlas.h"
+          clang -std=c11 -O1 -Wall -Wextra -Werror -fsanitize=address,undefined -I"$RUNNER_TEMP/generated" -Ifirmware/shaping firmware/shaping/arabic_shape.c firmware/dynamic/arabic_dynamic.c firmware/dynamic/test-dynamic.c -o "$RUNNER_TEMP/generated/test-dynamic"
+          "$RUNNER_TEMP/generated/test-dynamic"
+          python3 "$RUNNER_TEMP/g2flash/patches/apply_patches.py" "$RUNNER_TEMP/g2_2.3.0.24.bin" "$RUNNER_TEMP/g2flash/patches/cfw_patches.json" "$RUNNER_TEMP/experiment/published-reference.bin"
+          python3 firmware/build-dynamic.py "$RUNNER_TEMP/g2flash" "$RUNNER_TEMP/g2_2.3.0.24.bin" "$RUNNER_TEMP/experiment" "$RUNNER_TEMP/generated"
+      - name: Test upstream OTA flasher against a virtual endpoint
+        run: |
+          python3 firmware/test-ota-recovery.py "$RUNNER_TEMP/experiment" "$RUNNER_TEMP/g2flash" "$RUNNER_TEMP/g2_2.3.0.24.bin" firmware/experiment-1-lock.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: offline-ota-recovery-evidence
+          path: ${{ runner.temp }}/experiment/ota-recovery-report.json
+          if-no-files-found: error

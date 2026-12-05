@@ -1,0 +1,43 @@
+{
+  "schema": "foundation-gates/1",
+  "revision": "G2Arabic/1",
+  "candidateSha256": "aac48038a7b0b9c47ba8260b7e1341d9b07b3c76f638652ca86b9d0648605c77",
+  "gates": {
+    "build": {
+      "status": "passed",
+      "run": 47554379617
+    },
+    "armRenderer": {
+      "status": "passed",
+      "run": 47554379617,
+      "artifact": 15947371370,
+      "cases": 8,
+      "scope": "isolated exact instructions, full framebuffer equality with host"
+    },
+    "mainStartup": {
+      "status": "passed",
+      "run": 47554379617,
+      "rawSha256": "acf404668c3a8427f5b43c20ee6991d0af78c1459edf450d841e0e19b73e7762",
+      "anchors": 82,
+      "instructions": 80582187,
+      "heldPC": 5375086,
+      "scope": "main reset to original activation hold"
+    },
+    "fullBoot": {
+      "status": "blocked",
+      "reason": "pinned model deliberately stops at activation; stock fonts and peripheral behavior unresolved; Even-G2 3ce70d9 still has SHADOWVALID and STIMER+0x5c blockers"
+    },
+    "virtualOTA": {
+      "status": "pending",
+      "scope": "real host flasher with explicit modeled endpoint, not hardware"
+    },
+    "physicalRecovery": {
+      "status": "blocked",
+      "reason": "no actual bootloader interrupted-write or device recovery evidence"
+    },
+    "physicalFlash": {
+      "status": "not-authorized"
+    }
+  },
+  "apps": "deferred"
+}
