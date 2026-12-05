@@ -1,5 +1,5 @@
 import { getDefaultSmallFont } from "../../graphics/ui-fonts";
-import { settingsDisplayLabel } from "./settings-labels";
+import { settingsDisplayLabel, type SettingsLanguage } from "./settings-labels";
 import { GrayImage, type UiFont } from "../../graphics/image";
 import { wrapText } from "../../graphics/textwrap";
 import { InputEvent } from "../gestures";
@@ -72,7 +72,7 @@ export class SettingsPanelLayer implements Layer {
   /** The context of the paint in progress, handed to item render callbacks. */
   private paintCtx: LayerContext | null = null;
 
-  constructor(private readonly sections: SettingsSection[]) {
+  constructor(private readonly sections: SettingsSection[], private readonly language: () => SettingsLanguage = () => "ar") {
     this.leftMenu = new Menu<SettingsSection>({
       items: sections.filter((section) => !section.hidden?.()),
       wrap: true,
@@ -81,7 +81,7 @@ export class SettingsPanelLayer implements Layer {
       getHeight: () => listRowHeight(getDefaultSmallFont()),
       draw: ({ image, item, x, y, width, selected }) => {
         const font = getDefaultSmallFont();
-        const label = settingsDisplayLabel(item.label, font);
+        const label = settingsDisplayLabel(item.label, font, this.language());
         const textX = label === item.label ? x + ROW_TEXT_X : Math.max(x + ROW_TEXT_X, x + width - ROW_TEXT_X - Math.ceil(font.measureText(label)));
         image.drawText(font, textX, y + LIST_ROW_TEXT_INSET, label, selected ? 255 : 200);
       },
@@ -104,12 +104,12 @@ export class SettingsPanelLayer implements Layer {
             height: height - 1,
             selected,
             disabled,
-            text: item.label,
+            text: settingsDisplayLabel(item.label, getDefaultSmallFont(), this.language()),
             ctx: this.paintCtx!,
           });
         } else {
           const font = getDefaultSmallFont();
-          const label = settingsDisplayLabel(item.label, font);
+          const label = settingsDisplayLabel(item.label, font, this.language());
           const textX = label === item.label ? x + ROW_TEXT_X : Math.max(x + ROW_TEXT_X, x + width - ROW_TEXT_X - Math.ceil(font.measureText(label)));
           image.drawText(font, textX, y + LIST_ROW_TEXT_INSET, label,
             disabled ? 70 : selected ? 255 : 200);

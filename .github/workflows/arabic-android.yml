@@ -35,14 +35,20 @@ jobs:
           sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
           test -n "$sdk"
           sdkmanager --list_installed
-          sdkmanager 'platforms;android-36' 'build-tools;36.0.0' 'ndk;27.2.12479018' 'cmake;3.22.1'
+          sdkmanager 'platforms;android-36' 'build-tools;36.0.0' 'ndk;27.2.12479018' 'cmake;3.22.1' 'emulator'
           echo "ANDROID_HOME=$sdk" >> "$GITHUB_ENV"
+          echo "$sdk/emulator" >> "$GITHUB_PATH"
+          echo "$sdk/platform-tools" >> "$GITHUB_PATH"
+          test -x "$sdk/emulator/emulator"
+          "$sdk/emulator/emulator" -version
           echo "ANDROID_NDK_HOME=$sdk/ndk/27.2.12479018" >> "$GITHUB_ENV"
           test -x "$sdk/ndk/27.2.12479018/toolchains/llvm/prebuilt/linux-x86_64/bin/clang"
           test -x "$sdk/cmake/3.22.1/bin/cmake"
       - run: npm ci
       - run: npm run fonts:arabic
       - run: npm test
+      - name: Validate NativeScript Android environment
+        run: npm exec --yes --package=nativescript@9.0.0 -- ns doctor android
       - name: Build Android companion debug APK
         run: |
           set -euo pipefail

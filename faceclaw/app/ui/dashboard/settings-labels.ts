@@ -1,9 +1,46 @@
 /** Display-only first localization stage. Keep section keys, callbacks,
  * deep links, and stored values in their original stable form.
- * Arabic is enabled for the Arabic edition's actual Amiri UI font;
- * other faces retain the English labels until independent locale support.
+ * Language is stored independently; Arabic rendering requires the Amiri face
+ * until a fallback font path has been physically qualified.
  */
+export type SettingsLanguage = "ar" | "en";
+export const SETTINGS_LANGUAGE_KEY = "display.interfaceLanguage";
+export function normalizeSettingsLanguage(value: string): SettingsLanguage {
+  return value === "en" ? "en" : "ar";
+}
+
 const ARABIC_LABELS: Readonly<Record<string, string>> = Object.freeze({
+  "Interface language": "لغة الواجهة",
+  "Brightness": "السطوع",
+  "Auto minimum": "الحد الأدنى",
+  "Auto maximum": "الحد الأعلى",
+  "Auto light curve": "منحنى السطوع",
+  "Screen timeout": "مهلة الشاشة",
+  "Enable lock screen": "قفل الشاشة",
+  "Wake into last app": "استئناف آخر تطبيق",
+  "Display mode": "وضع العرض",
+  "App switcher position": "موضع مبدل التطبيقات",
+  "Depth": "العمق",
+  "Status bar position": "موضع شريط الحالة",
+  "Status bar visibility": "ظهور شريط الحالة",
+  "Border": "الحدود",
+  "Time format": "تنسيق الوقت",
+  "Temperature unit": "وحدة الحرارة",
+  "Distance unit": "وحدة المسافة",
+  "Display new notifications": "عرض الإشعارات الجديدة",
+  "Transcription Provider": "مزود تحويل الكلام",
+  "Rotation": "التدوير",
+  "Preview color": "لون المعاينة",
+  "Preview scaling": "تحجيم المعاينة",
+  "Touch mirror": "محاكاة اللمس",
+  "Phone input style": "أسلوب إدخال الهاتف",
+  "Watch remote control": "التحكم بالساعة",
+  "Watch can unlock glasses": "فتح النظارة بالساعة",
+  "Vibrate on input": "الاهتزاز عند الإدخال",
+  "Sound effects": "المؤثرات الصوتية",
+  "Mirror assistant to watch": "عرض المساعد على الساعة",
+  "Faceclaw statistics": "إحصاءات Faceclaw",
+  "Suspend EvenHub when screen off": "إيقاف EvenHub عند إطفاء الشاشة",
   "Display": "الشاشة",
   "Customization": "التخصيص",
   "Notifications": "الإشعارات",
@@ -23,8 +60,8 @@ const ARABIC_LABELS: Readonly<Record<string, string>> = Object.freeze({
   "Acknowledgements": "شكر وتقدير",
 });
 
-export function settingsDisplayLabel(key: string, font: object): string {
-  if (!("path" in font) || typeof font.path !== "string" ||
+export function settingsDisplayLabel(key: string, font: object, language: SettingsLanguage = "ar"): string {
+  if (language === "en" || !("path" in font) || typeof font.path !== "string" ||
       !font.path.endsWith("/Amiri-Regular.ttf")) return key;
   return Object.prototype.hasOwnProperty.call(ARABIC_LABELS, key) ? ARABIC_LABELS[key]! : key;
 }

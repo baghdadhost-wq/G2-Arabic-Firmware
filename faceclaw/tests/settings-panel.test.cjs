@@ -246,3 +246,34 @@ test('settings translation preserves unknown labels and English-font fallback',(
   assert.equal(settingsDisplayLabel('Unmapped',{path:'/fonts/Amiri-Regular.ttf'}),'Unmapped');
   assert.equal(settingsDisplayLabel('constructor',{path:'/fonts/Amiri-Regular.ttf'}),'constructor');
 });
+
+test('language preference overrides Amiri without replacing the font, and invalid values recover',()=>{
+  const {settingsDisplayLabel,normalizeSettingsLanguage}=load('app/ui/dashboard/settings-labels.ts',{});
+  const f={path:'/fonts/Amiri-Regular.ttf'};
+  assert.equal(settingsDisplayLabel('Brightness',f,'ar'),'السطوع');
+  assert.equal(settingsDisplayLabel('Brightness',f,'en'),'Brightness');
+  assert.equal(normalizeSettingsLanguage('en'),'en');
+  assert.equal(normalizeSettingsLanguage('invalid'),'ar');
+  assert.equal(settingsDisplayLabel('Brightness',{},'ar'),'Brightness');
+});
+test('panel passes translated render labels while callback identity stays canonical',async()=>{
+  const seen=[];
+  let lang='ar';
+  const selected=[];
+  const arabicFont=Object.create(font);
+  Object.defineProperty(arabicFont,'path',{value:'/fonts/Amiri-Regular.ttf'});
+  arabicFont.measureText=s=>[...s].length*6;
+  arabicFont.drawText=()=>{};
+  fontOverride=arabicFont;
+  try {
+    const layer=new SettingsPanelLayer([{label:'Display',items:[{label:'Brightness',render:args=>seen.push(args.text),onSelect:()=>selected.push('Brightness')}]}],()=>lang);
+    const ctx={stack:{getBaseSize:()=>bordered(576,260),isFocused:()=>true}};
+    layer.paint(ctx);
+    assert.ok(seen.includes('السطوع'));
+    lang='en'; layer.paint(ctx);
+    assert.equal(seen.at(-1),'Brightness');
+    await layer.handleInput({type:'click',timestampMs:0},ctx);
+    await layer.handleInput({type:'click',timestampMs:0},ctx);
+    assert.deepEqual(selected,['Brightness']);
+  } finally {fontOverride=null;}
+});

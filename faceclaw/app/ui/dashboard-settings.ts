@@ -1851,8 +1851,8 @@ export function enumSettingMenuItem<TValue extends string, TId extends string = 
         onClosed: footer?.open(() => ctx.actions.requestRender()),
       });
     },
-    render: ({ image, x, y, width }) => {
-      drawRightValueMenuItem(image, getDefaultSmallFont(), x, y, width, label, setting.displayValue(setting.get()));
+    render: ({ image, x, y, width, text }) => {
+      drawRightValueMenuItem(image, getDefaultSmallFont(), x, y, width, text ?? label, setting.displayValue(setting.get()));
     },
   };
 }
@@ -1869,8 +1869,8 @@ export function toggleSettingMenuItem<TId extends string = string>(
       setting.set(!setting.get());
       opts?.onChange?.(ctx, setting.get(), !setting.get());
     },
-    render: ({ image, x, y, width, selected }) => {
-      drawToggleMenuItem(image, getDefaultSmallFont(), x, y, width, label, setting.get(), selected, `setting:${setting.id}`);
+    render: ({ image, x, y, width, selected, text }) => {
+      drawToggleMenuItem(image, getDefaultSmallFont(), x, y, width, text ?? label, setting.get(), selected, `setting:${setting.id}`);
     },
   };
 }
@@ -1885,10 +1885,10 @@ export function textSettingMenuItem<TId extends string = string>(
       void ctx.actions.startTextSettingEdit(setting);
       ctx.stack.push(new EditTextSettingLayer(setting));
     },
-    render: ({ image, x, y, width }) => {
+    render: ({ image, x, y, width, text }) => {
       // displayValue honors the setting's formatValue, so secrets (API keys,
       // tokens) can mask themselves instead of rendering in the clear.
-      drawRightValueMenuItem(image, getDefaultSmallFont(), x, y, width, setting.label, truncateSetting(setting.displayValue()));
+      drawRightValueMenuItem(image, getDefaultSmallFont(), x, y, width, text ?? setting.label, truncateSetting(setting.displayValue()));
     }
   };
 }

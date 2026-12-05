@@ -1,5 +1,7 @@
 import { remoteInputMenuItem } from "./remote-input-menu";
 import { knownFolders } from "@nativescript/core";
+import { getStringSetting, setStringSetting } from "../../native/settings-store";
+import { SETTINGS_LANGUAGE_KEY, normalizeSettingsLanguage, settingsDisplayLabel } from "./settings-labels";
 import { getDefaultSmallFont } from "../../graphics/ui-fonts";
 import type { GrayImage } from "../../graphics/image";
 import { getDashboardLogo } from "../../graphics/logo";
@@ -114,7 +116,29 @@ export const NOTIFICATIONS_SETTINGS_SECTION = "Notifications";
 
 /** The Settings app's master-detail panel (sections on the left, contents on the right). */
 export function createSettingsPanelLayer(): SettingsPanelLayer {
-  return new SettingsPanelLayer(settingsSections());
+  return new SettingsPanelLayer(settingsSections(), currentInterfaceLanguage);
+}
+
+function currentInterfaceLanguage() {
+  return normalizeSettingsLanguage(getStringSetting(SETTINGS_LANGUAGE_KEY, "ar"));
+}
+
+/** A persistent language switch; English remains usable even when Amiri
+ * is unavailable. Choice labels use ASCII as a recovery path. */
+function interfaceLanguageMenuItem(): MenuItem {
+  return {
+    label: "Interface language",
+    description: "Arabic or English settings labels. Arabic requires Amiri for now.",
+    onSelect: (ctx) => { openModalMenu(ctx, "Interface language", [
+      { label: "Arabic", onSelect: () => { setStringSetting(SETTINGS_LANGUAGE_KEY, "ar"); ctx.stack.pop(); ctx.actions.requestRender(); } },
+      { label: "English", onSelect: () => { setStringSetting(SETTINGS_LANGUAGE_KEY, "en"); ctx.stack.pop(); ctx.actions.requestRender(); } },
+    ], currentInterfaceLanguage() === "ar" ? 0 : 1); },
+    render: ({image,x,y,width}) => {
+      const font = getDefaultSmallFont();
+      const label = settingsDisplayLabel("Interface language",font,currentInterfaceLanguage());
+      drawRightValueMenuItem(image,font,x,y,width,label,currentInterfaceLanguage() === "ar" ? "Arabic" : "English");
+    },
+  };
 }
 
 function settingsSections(): SettingsSection[] {
@@ -357,6 +381,7 @@ function customizationRows(): () => MenuItem[] {
   // controller resizes windows when the border's rows come or go.
   const windowBorder = enumSettingMenuItem(windowBorderSetting);
   const rest = [
+    interfaceLanguageMenuItem(),
     // Submenu: top-bar battery indicator style plus per-device visibility.
     batteryIndicatorsMenuItem(),
     // Submenu: toggles for menu/icon-grid motion and the screen on/off fade.
