@@ -12,3 +12,6 @@ Native glyph raster and contextual mark placement, real Arabic line wrapping, me
 ## Regression review
 - 47542480628 / 47542480718 failed the old Roboto default assertion; 47542554676 / 47542554704 failed the same assertion plus font-picker instanceof on an object-shaped host mock. Android 47542554717 stopped before compilation because sdkmanager was not on PATH. No build artifact claimed.
 - Fix: structural font path check, intentional Arabic default assertion with native fallback and line-height cases, real picker paint test for Arabic sample and alignment. Android SDK setup with explicit NDK and CMake versions. Host workflow now checks the exact triggering revision instead of drifting main. New CI pending.
+
+- Android retry 47542996639 reached SDK setup; action default packages included obsolete `tools`, which returned package not found. Set action packages to platform-tools only; retain explicit SDK36, NDK, CMake and artifact checks.
+- Host retry 47542996697 and iOS 47542996679 still running when this batch was prepared. Add cluster-preserving truncation for Arabic marks and supplementary codepoints; keep existing one-cluster minimum at tiny widths and preserve ASCII behavior. New test cases included; no full grapheme-break or native positioning claim.

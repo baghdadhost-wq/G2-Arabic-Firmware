@@ -63,20 +63,33 @@ export function wrapText(font: WrapFont, text: string, targetWidth: number, opts
 
 export function truncateText(font: WrapFont, text: string, maxWidth: number): string {
   if (font.measureText(text) <= maxWidth) return text;
-  let out = text;
-  while (out.length > 1 && font.measureText(`${out}...`) > maxWidth) {
-    out = out.slice(0, -1);
-  }
-  return `${out}...`;
+  const boundaries = clusterBoundaries(text);
+  let end = boundaries.length - 1;
+  while (end > 1 && font.measureText(`${text.slice(0, boundaries[end])}...`) > maxWidth) end--;
+  return `${text.slice(0, boundaries[end])}...`;
 }
 
 export function truncateLeft(font: WrapFont, text: string, maxWidth: number): string {
   if (font.measureText(text) <= maxWidth) return text;
-  let out = text;
-  while (out.length > 1 && font.measureText(`...${out}`) > maxWidth) {
-    out = out.slice(1);
+  const boundaries = clusterBoundaries(text);
+  let start = 0;
+  while (start < boundaries.length - 2 && font.measureText(`...${text.slice(boundaries[start])}`) > maxWidth) start++;
+  return `...${text.slice(boundaries[start])}`;
+}
+
+/** UTF-16 offsets of complete base + combining-mark clusters. Preserve the
+ * original one-cluster minimum when even an ellipsis cannot fit. This is
+ * not a full Unicode grapheme-break implementation (e.g. emoji ZWJ).
+ */
+function clusterBoundaries(text: string): number[] {
+  const offsets = [0];
+  let i = 0;
+  for (const char of text) {
+    if (i > 0 && !isCombiningMark(char.codePointAt(0)!)) offsets.push(i);
+    i += char.length;
   }
-  return `...${out}`;
+  if (i > 0) offsets.push(i);
+  return offsets;
 }
 
 function wrapParagraph(font: WrapFont, paragraph: string, targetWidth: number, opts: WrapTextOptions): string[] {

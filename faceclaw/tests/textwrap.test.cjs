@@ -59,3 +59,15 @@ test('Unicode 16 mark table has 2501 codepoints and preserves non-Arabic marks',
   }
   for (const cp of [0, 0x61, 0x640, 0x1f600, -1, NaN, Infinity]) assert.equal(isCombiningMark(cp), false);
 });
+
+const {truncateText,truncateLeft}=require('../.test-build/app/graphics/textwrap.js');
+test('truncation does not detach Arabic combining marks or split surrogate pairs',()=>{
+  assert.equal(truncateText(mono,'بَتِمك',5),'بَ...');
+  assert.equal(truncateLeft(mono,'بَتِم',4),'...م');
+  assert.equal(truncateText(mono,'بَّتِم',4),'بَّ...');
+  assert.equal(truncateLeft(mono,'بَتِمَ',5),'...مَ');
+  assert.equal(truncateText(mono,'A😀BCDE',5),'A😀...');
+  assert.equal(truncateLeft(mono,'ABCD😀E',5),'...😀E');
+  assert.equal(truncateText(mono,'abcdef',5),'ab...');
+  assert.equal(truncateLeft(mono,'abcdef',5),'...ef');
+});
