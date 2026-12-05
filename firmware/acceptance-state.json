@@ -44,7 +44,16 @@
   },
   "apps": "deferred",
   "batchOne": {
-    "v2": "build and isolated ARM render passed; activation hold pending at checkpoint",
+    "v2": {
+      "status": "passed bounded startup and isolated ARM tests",
+      "run": 47555653108,
+      "bundleSha256": "cbc5b40a5fabbd4d74152b1d27f25974588a4fafe1187fd6fd43d96ca066b66e",
+      "rawSha256": "0c4b0b9df96f2544611f522255f8d2aecb567e790188d158453c1c9bffc0af92",
+      "bundleBytes": 4635139,
+      "anchors": 82,
+      "instructions": 80582187,
+      "fullBootVerified": false
+    },
     "lateInterruption": "passed",
     "bootComponentIntegrity": "passed",
     "fullBoot": "blocked on exact hardware model evidence",
@@ -65,6 +74,7 @@
       "actual inter-arm BLE synchronization",
       "full boot",
       "physical interrupted-write recovery"
-    ]
+    ],
+    "run": 47556066674
   }
 }
