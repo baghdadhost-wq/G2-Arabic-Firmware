@@ -8,7 +8,10 @@ built=pathlib.Path(sys.argv[3]).resolve()
 sys.path.insert(0,str(lab_path))
 from emulation import target_firmware as target
 from emulation import lab, faceclaw
-pin=json.loads((built/'dynamic-report.json').read_text())
+pin=json.loads((root/'firmware/experiment-1-lock.json').read_text())
+report=json.loads((built/'dynamic-report.json').read_text())
+for key in ('revision','stockSha256','sameToolchainBaselineSha256','candidateSha256','rawPayloadSha256','bundleBytes','payloadBytes','deltaPayloadBytes','compiler'):
+    assert report[key]==pin[key], 'pinned experiment differs: '+key
 assert pin['revision']=='G2Arabic/1' and pin['flashAuthorized'] is False
 target.checkout(lab_path,'a96b2623bbf089df1bf62e9d88ccfb5259634550')
 blackwall=lab.check_upstream(blackwall)
@@ -18,7 +21,7 @@ for name,key in [('compiled-reference','sameToolchainBaselineSha256'),('arabic-e
     assert hashlib.sha256(data).hexdigest()==pin[key], 'same-job candidate identity mismatch'
 assert pin['candidateSha256']!=pin['sameToolchainBaselineSha256']
 reference=target.extract_main(built/'published-reference.bin',blackwall,'69da9e2b9ffdfd2d8f29359b7bab58ecd01b686942be067a3539a186af7a6b6d')
-control=target.extract_main(built/'compiled-reference.bin',blackwall,pin['compiledReferenceSha256'])
+control=target.extract_main(built/'compiled-reference.bin',blackwall,pin['sameToolchainBaselineSha256'])
 candidate=target.extract_main(built/'arabic-experiment.bin',blackwall,pin['candidateSha256'])
 assert target.digest(reference)=='c7b97cdaa82d1a0614cb1e6d5027a63885f6ec14be2675a777f457dea52b0e58'
 model=target.components(blackwall)

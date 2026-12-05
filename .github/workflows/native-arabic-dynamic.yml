@@ -8,6 +8,8 @@ on:
       - 'firmware/shaping/**'
       - 'firmware/build-dynamic.py'
       - 'firmware/qualify-dynamic.py'
+      - 'firmware/test-thumb-renderer.py'
+      - 'firmware/experiment-1-lock.json'
       - '.github/workflows/native-arabic-dynamic.yml'
 permissions:
   contents: read
@@ -51,6 +53,18 @@ jobs:
         with:
           name: dynamic-arabic-build-evidence
           path: ${{ runner.temp }}/experiment/dynamic-report.json
+          if-no-files-found: error
+      - name: Exercise exact firmware Thumb renderer in isolated CPU harness
+        run: |
+          set -euo pipefail
+          python3 -m venv "$RUNNER_TEMP/cpu-venv"
+          "$RUNNER_TEMP/cpu-venv/bin/pip" install unicorn==2.1.4
+          clang -std=c11 -O2 -shared -fPIC -I"$RUNNER_TEMP/generated" -Ifirmware/shaping firmware/shaping/arabic_shape.c firmware/dynamic/arabic_dynamic.c -o "$RUNNER_TEMP/generated/libarabic.so"
+          "$RUNNER_TEMP/cpu-venv/bin/python" firmware/test-thumb-renderer.py "$RUNNER_TEMP/experiment" firmware/experiment-1-lock.json "$RUNNER_TEMP/generated/libarabic.so"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: exact-thumb-render-evidence
+          path: ${{ runner.temp }}/experiment/thumb-render-report.json
           if-no-files-found: error
       - name: Pull unchanged pinned ARM64 emulator
         run: docker pull --platform linux/arm64 ghcr.io/hmmhmmhm/blackwall-renode@sha256:4f5f20c390e8c0d2b6336cdb708023cd2110e98ebaed9ae59f995bc057cbc0f8

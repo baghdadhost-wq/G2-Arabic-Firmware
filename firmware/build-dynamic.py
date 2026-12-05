@@ -67,6 +67,15 @@ def main(data):
 bsize,_=main(baseline)
 csize,raw=main(candidate)
 assert csize-bsize<=49152,'unexpected growth'
+# Confirm exact relocation-resolved code in the final bundle.
+blob=bytes.fromhex(built_blob['text'])
+start=raw.find(blob)
+assert start>=32 and raw.find(blob,start+1)==-1
+draw=next(f for f in built_blob['functions'] if f['name']=='g2_ar_draw')
+meta={'blobPayloadOffset':start,'blobBytes':len(blob),'blobSha256':sha(blob),
+      'drawOffset':draw['offset'],'drawBytes':draw['size'],'drawSha256':sha(bytes.fromhex(draw['bytes']))}
+(out/'renderer-entry.json').write_text(json.dumps(meta,indent=2)+'\n')
+print(json.dumps(meta))
 report={'scope':'dynamic native Arabic diagnostic subset; build not boot or flash','revision':'G2Arabic/1','stockSha256':sha(base),'publishedReferenceSha256':lock['outputSha256'],'sameToolchainBaselineSha256':sha(baseline),'publishedReferenceReproducedByCompiler':sha(baseline)==lock['outputSha256'],'candidateSha256':sha(candidate),'rawPayloadSha256':sha(raw),'bundleBytes':len(candidate),'payloadBytes':csize,'deltaPayloadBytes':csize-bsize,'patchCount':len(cs['patches']),'compiler':subprocess.check_output(['clang','--version'],text=True).splitlines()[0],'fullBootVerified':False,'flashAuthorized':False}
 (out/'dynamic-report.json').write_text(json.dumps(report,indent=2)+'\n')
 print(json.dumps(report))
