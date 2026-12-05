@@ -18,3 +18,7 @@ Native glyph raster and contextual mark placement, real Arabic line wrapping, me
 
 - Candidate 0bc105f51ff51f0a4b7e293de78055ccb6e721ce workflows host 47543151687, iOS 47543151689, Android 47543151696 (not completed at checkpoint).
 - First settings localization scope: 13 section headings and 4 standard row labels, only display text changes for Amiri; right-align translated labels, preserve English internal keys and callbacks. Other fonts remain English. Custom-rendered rows, submenu values, independent language preference, complete RTL layout and physical rendering remain pending. Tests cover real settings panel paint and navigation, unknown-label fallback. CI pending.
+
+## Verified checkpoint
+- Exact revision bea66c434983ce961d3149b1ad50013e0b5a930e, host run 47542996697/job 145745300745 passed: 1555 total, 1551 passed, 0 failed, 4 skipped; font audit 4 tests and Amiri pinned coverage passed. Android retry with obsolete tools removed passed SDK setup and reached host regression (47543151696), no APK yet.
+- Exact localization candidate add778cff3f09d72aaf8e8f6f8cfb18fd225fb15: host 47543229788, iOS 47543229749, Android 47543229827; all pending/in progress when recorded. Resume by inspecting these runs and earlier active jobs, not restarting. No physical flash, other repository edits, or verified native Arabic firmware.
