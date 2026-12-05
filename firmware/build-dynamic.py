@@ -37,6 +37,18 @@ def replace_once(path,old,new):
 replace_once(patch/'patches_main.c','#include "debug.c"','#include "arabic_shape.c"\n#include "arabic_dynamic.c"\n#include "debug.c"')
 replace_once(patch/'debug.c','    draw_string(disp, w, h, IMAGE_X + 2, IMAGE_Y + 26, line, 15, 0);','    draw_string(disp, w, h, IMAGE_X + 2, IMAGE_Y + 26, line, 15, 0);\n    const uint8_t *ar_status=(const uint8_t *)(num_flags ? "أخطاء" : "النظام ١");\n    uint32_t ar_len=0; while(ar_status[ar_len]) ar_len++;\n    g2_ar_draw(disp,w,h,IMAGE_X+140,IMAGE_Y+63,ar_status,ar_len);')
 replace_once(patch/'settings_ext.c','"Faceclaw/45"','"G2Arabic/1"')
+# Preserve both streams from upstream mini-linker; the original wrapper
+# prefers stderr warnings and loses the actual stdout relocation error.
+replace_once(patch/'patch_compress.py','{r.stderr or r.stdout}','{r.stderr}\\n{r.stdout}')
+# Exact same translation unit, same compiler, fail closed on all original
+# relocation checks. Never permit an undefined runtime helper.
+preflight=subprocess.run([sys.executable,str(patch/'build.py'),str(patch/'patches_main.c'),'--json'],capture_output=True,text=True)
+if preflight.returncode:
+    print(preflight.stderr,file=sys.stderr)
+    print(preflight.stdout,file=sys.stderr)
+    raise SystemExit('combined Thumb preflight failed')
+built_blob=json.loads(preflight.stdout)
+print(json.dumps({'combinedThumbBytes':built_blob['text_len'],'rodataBytes':built_blob['rodata_len'],'nativeFunctions':[{k:f[k] for k in ('name','offset','size')} for f in built_blob['functions'] if f['name'].startswith('g2_ar')]}))
 candidate,cs=build('arabic-experiment')
 assert candidate!=baseline and sha(candidate)!=lock['outputSha256']
 assert b'G2Arabic/1\x00' in candidate

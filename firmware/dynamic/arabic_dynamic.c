@@ -23,16 +23,16 @@ int g2_ar_visual(const uint8_t *s,uint32_t len,g2_ar_glyph *out,uint32_t cap){
     }
     g2_ar_glyph visual[64];uint32_t count=0,end=n;
     while(end){
-        if(cp[end-1]==32){visual[count++]=(g2_ar_glyph){32,0};end--;continue;}
+        if(cp[end-1]==32){visual[count].cp=32;visual[count].mark=0;count++;end--;continue;}
         uint32_t start=end-1;
         while(start&&cp[start-1]!=32)start--;
         if(ar_latin(cp[start])||ar_digit(cp[start])){
             for(uint32_t i=start;i<end;i++){
                 if(!ar_latin(cp[i])&&!ar_digit(cp[i]))return -1;
-                visual[count++]=(g2_ar_glyph){cp[i],0};
+                visual[count].cp=cp[i];visual[count].mark=0;count++;
             }
         }else{
-            uint8_t clean[128];uint16_t letters[64],marks[64]={0},forms_out[64];
+            uint8_t clean[128];uint16_t letters[64],marks[64],forms_out[64];
             uint32_t m=0,bytes=0;
             for(uint32_t i=start;i<end;i++){
                 uint16_t c=cp[i];
@@ -41,7 +41,7 @@ int g2_ar_visual(const uint8_t *s,uint32_t len,g2_ar_glyph *out,uint32_t cap){
                     marks[m-1]=c;continue;
                 }
                 if(!ar_letter(c))return -1;
-                letters[m++]=c;
+                letters[m]=c;marks[m]=0;m++;
                 clean[bytes++]=(uint8_t)(0xc0|(c>>6));
                 clean[bytes++]=(uint8_t)(0x80|(c&63));
             }
@@ -55,12 +55,12 @@ int g2_ar_visual(const uint8_t *s,uint32_t len,g2_ar_glyph *out,uint32_t cap){
                 }else cluster_marks[clusters++]=marks[i];
             }
             if(clusters!=(uint32_t)k)return -1;
-            for(uint32_t i=0;i<clusters;i++)visual[count++]=(g2_ar_glyph){forms_out[i],cluster_marks[clusters-1-i]};
+            for(uint32_t i=0;i<clusters;i++){visual[count].cp=forms_out[i];visual[count].mark=cluster_marks[clusters-1-i];count++;}
         }
         end=start;
     }
     if(count>cap||(!out&&count))return -2;
-    for(uint32_t i=0;i<count;i++)out[i]=visual[i];
+    for(uint32_t i=0;i<count;i++){out[i].cp=visual[i].cp;out[i].mark=visual[i].mark;}
     return (int)count;
 }
 static const ar_atlas_glyph *ar_find(uint16_t cp){
