@@ -44,9 +44,27 @@
   },
   "apps": "deferred",
   "batchOne": {
-    "v2": "pending",
-    "lateInterruption": "pending",
-    "bootComponentIntegrity": "pending",
-    "fullBoot": "blocked on exact hardware model evidence"
+    "v2": "build and isolated ARM render passed; activation hold pending at checkpoint",
+    "lateInterruption": "passed",
+    "bootComponentIntegrity": "passed",
+    "fullBoot": "blocked on exact hardware model evidence",
+    "recoveryRun": 47555653181,
+    "recoveryArtifact": 15948245426
+  },
+  "batchTwo": {
+    "revision": "G2Arabic/3",
+    "status": "pending",
+    "gates": [
+      "display list opcode 11 integration",
+      "exact ARM wire handler and two independent buffers",
+      "same-image offline OTA",
+      "startup anchors and activation hold"
+    ],
+    "blocked": [
+      "actual physical panel transfer",
+      "actual inter-arm BLE synchronization",
+      "full boot",
+      "physical interrupted-write recovery"
+    ]
   }
 }
