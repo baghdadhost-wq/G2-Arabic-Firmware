@@ -8,3 +8,19 @@ export function decodeArabicLine(bytes: Uint8Array): ArabicLine | null {
       bytes.length!==6+width*height) return null;
   return {top,width,height,coverage:bytes.slice(6)};
 }
+
+/** Crop transparent vertical padding before sending a raster to the glasses.
+ * Keep the original advance width and baseline. A blank raster has no draw.
+ * Quantized ink bounds, rather than raw alpha, match the 4-bit display.
+ */
+export function visibleArabicRows(line: ArabicLine): {top:number; first:number; height:number} | null {
+  let first=0,last=line.height-1;
+  const hasInk=(row:number)=>{
+    for(let x=0;x<line.width;x++) if(line.coverage[row*line.width+x]!>=9) return true;
+    return false;
+  };
+  while(first<=last&&!hasInk(first)) first++;
+  if(first>last) return null;
+  while(last>first&&!hasInk(last)) last--;
+  return {top:line.top+first,first,height:last-first+1};
+}

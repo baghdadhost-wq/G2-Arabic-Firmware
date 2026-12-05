@@ -28,7 +28,7 @@ import { toUint8Array } from "../util/array-util";
 import { fontRenderer } from "../native/font-renderer";
 import { ARABIC_UI_FONT, prepareArabicUiText, isLogicalArabicLine } from "./arabic-ui-policy";
 
-import { decodeArabicLine, type ArabicLine } from "./arabic-line";
+import { decodeArabicLine, visibleArabicRows, type ArabicLine } from "./arabic-line";
 
 declare const global: any;
 
@@ -154,14 +154,16 @@ export class TtfFont implements GlyphFont {
     }
     const native = this.nativeLine(text);
     if (native) {
-      const source = new GrayImage(native.width,native.height,0);
+      const rows=visibleArabicRows(native);
+      if(!rows) return;
+      const source = new GrayImage(native.width,rows.height,0);
       const shade = Math.max(0,Math.min(255,Math.round(value)));
       const top4 = grayToNibble(shade);
-      for(let j=0;j<native.coverage.length;j++){
-        const nibble=coverageToNibble(native.coverage[j]!);
+      for(let j=0;j<source.pixels.length;j++){
+        const nibble=coverageToNibble(native.coverage[rows.first*native.width+j]!);
         if(nibble) source.pixels[j]=glyphShade(nibble,top4,shade);
       }
-      image.drawImage(source,Math.round(x),Math.round(y)+native.top);
+      image.drawImage(source,Math.round(x),Math.round(y)+rows.top);
       return;
     }
     const cps = toCodePoints(this.prepareUiText(text));

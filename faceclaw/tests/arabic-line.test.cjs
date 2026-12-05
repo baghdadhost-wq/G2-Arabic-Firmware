@@ -40,3 +40,11 @@ for(const platform of ['isIOS','isAndroid']) test('TtfFont native line and fallb
   font.drawText(image,4,24,'\ufee1\ufefc\ufeb3',255);
   assert.equal(nativeCalls,1);assert.ok(glyphCalls>0);
 });
+
+test('vertical transparent padding crops without changing baseline or width',()=>{
+ const {visibleArabicRows}=loader()('app/graphics/arabic-line.ts');
+ const image={top:-3,width:2,height:4,coverage:Uint8Array.of(0,8,0,64,128,0,8,0)};
+ assert.deepEqual(visibleArabicRows(image),{top:-2,first:1,height:2});
+ assert.equal(visibleArabicRows({...image,coverage:new Uint8Array(8)}),null);
+ assert.deepEqual(visibleArabicRows({top:-1,width:1,height:1,coverage:Uint8Array.of(9)}),{top:-1,first:0,height:1});
+});
