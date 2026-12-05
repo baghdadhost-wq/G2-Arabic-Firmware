@@ -37,7 +37,7 @@ jobs:
           p=qualification/android-raster
           mkdir -p "$p/src/main/java/com/faceclaw/app" "$p/src/main/assets"
           cp faceclaw/App_Resources/Android/src/main/java/com/faceclaw/app/FontFileRenderer.kt "$p/src/main/java/com/faceclaw/app/"
-          for file in GlyphPacket ColorGlyphArt Oklab NotificationIconArt; do
+          for file in GlyphPacket ColorGlyphArt Oklab NotificationIconArt OpenTypeNames; do
             cp "faceclaw/native/kotlin/shared/src/commonMain/kotlin/com/faceclaw/app/graphics/$file.kt" "$p/src/main/java/com/faceclaw/app/"
           done
           cp faceclaw/app/fonts/ttf/Amiri-Regular.ttf "$p/src/main/assets/"
