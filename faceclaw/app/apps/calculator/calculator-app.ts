@@ -8,6 +8,10 @@
  * when the wearer opens the window, and "graph it" there refers to it. The
  * same session also survives closing and reopening the window.
  */
+import { getStringSetting } from "../../native/settings-store";
+import { SETTINGS_LANGUAGE_KEY, normalizeSettingsLanguage } from "../../ui/dashboard/settings-labels";
+import { arabicAppLabel } from "../../graphics/arabic-app-labels";
+import { getDefaultSmallFont } from "../../graphics/ui-fonts";
 import {
   createInProcessWindow,
   type InProcessAppOptions,
@@ -29,6 +33,9 @@ import {
 } from "./calculator";
 import { CALCULATOR_MODES, modeLabel } from "./calculator-commands";
 
+function uiLabel(key:string):string {
+  return arabicAppLabel(key,getDefaultSmallFont(),normalizeSettingsLanguage(getStringSetting(SETTINGS_LANGUAGE_KEY,"ar")));
+}
 export const CALCULATOR_WINDOW_ID = "calculator";
 export const CALCULATOR_SURFACE_ID = "window:calculator";
 
@@ -63,7 +70,7 @@ export function createCalculatorAppWindow(options: InProcessAppOptions): InProce
   const menuItems = (): MenuItem[] => [
     ...CALCULATOR_MODES.map(
       (mode): MenuItem => ({
-        label: `${modeLabel(mode)} it`,
+        label: uiLabel(`${modeLabel(mode)} it`),
         onSelect: (ctx) => {
           ctx.stack.pop();
           layer.performFollowUp(mode);
@@ -71,17 +78,17 @@ export function createCalculatorAppWindow(options: InProcessAppOptions): InProce
       }),
     ),
     {
-      label: "Clear",
+      label: uiLabel("Clear"),
       onSelect: (ctx) => {
         ctx.stack.pop();
         layer.clear();
       },
     },
     {
-      label: "Calculator settings",
+      label: uiLabel("Calculator settings"),
       onSelect: (ctx) => {
         ctx.stack.pop();
-        openSettingsSubMenu(ctx, "Calculator settings", [
+        openSettingsSubMenu(ctx, uiLabel("Calculator settings"), [
           enumSettingMenuItem(calculatorModeSetting, {
             onChange: () => layer.applySettings(),
           }),
@@ -99,7 +106,7 @@ export function createCalculatorAppWindow(options: InProcessAppOptions): InProce
   const app = createInProcessWindow({
     appId: "calculator",
     windowId: CALCULATOR_WINDOW_ID,
-    title: "Calculator",
+    title: uiLabel("Calculator"),
     iconLetter: "=",
     icon: "calculator",
     closeable: true,

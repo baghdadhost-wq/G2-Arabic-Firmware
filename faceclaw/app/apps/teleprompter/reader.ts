@@ -1,6 +1,7 @@
-import { getStringSetting } from "../../native/settings-store";
+import { getStringSetting, setStringSetting } from "../../native/settings-store";
 import { SETTINGS_LANGUAGE_KEY, normalizeSettingsLanguage } from "../../ui/dashboard/settings-labels";
 import { teleprompterLabel } from "./teleprompter-labels";
+import { SCROLL_KEY, ANCHOR_KEY, scrollLines, anchorMode, nextScroll, nextAnchor, readingAnchor } from "./reader-preferences";
 import { GrayImage, type UiFont } from "../../graphics/image";
 import { truncateText } from "../../graphics/textwrap";
 import { getDefaultMediumFont, getDefaultSmallFont } from "../../graphics/ui-fonts";
@@ -18,8 +19,6 @@ function uiLabel(key:string):string {
 
 /** Gap between the last body line and the footer. */
 const FOOTER_GAP = 4;
-/** Lines per ring scroll tick. */
-const SCROLL_STEP_LINES = 2;
 
 /** Brightness of words already spoken, still to come, and the next one. */
 const PAST_VALUE = 90;
@@ -110,6 +109,20 @@ export class TeleprompterReaderLayer implements Layer {
         },
       },
       {
+        label: uiLabel("Scroll lines") + ": " + scrollLines(getStringSetting(SCROLL_KEY,"2")),
+        onSelect: (ctx) => {
+          setStringSetting(SCROLL_KEY,nextScroll(getStringSetting(SCROLL_KEY,"2")));
+          ctx.stack.pop();this.hooks.requestRender();
+        },
+      },
+      {
+        label: uiLabel("Reading anchor") + ": " + uiLabel(anchorMode(getStringSetting(ANCHOR_KEY,"third"))),
+        onSelect: (ctx) => {
+          setStringSetting(ANCHOR_KEY,nextAnchor(getStringSetting(ANCHOR_KEY,"third")));
+          this.autoScrollPending=true;ctx.stack.pop();this.hooks.requestRender();
+        },
+      },
+      {
         label: uiLabel("Restart from the top"),
         onSelect: (ctx) => {
           this.tracker.anchor(0);
@@ -135,7 +148,7 @@ export class TeleprompterReaderLayer implements Layer {
     // Rows that fit wherever the script is scrolled to, which is what
     // scrolling and the anchor row go by.
     this.visibleRows = Math.max(1, Math.floor((bodyBottom - padding.top) / step));
-    this.anchorRow = Math.floor(this.visibleRows / 3);
+    this.anchorRow = readingAnchor(this.visibleRows,anchorMode(getStringSetting(ANCHOR_KEY,"third")));
     const lines = this.layout(font, bodyWidth);
 
     if (this.autoScrollPending) {
@@ -171,10 +184,10 @@ export class TeleprompterReaderLayer implements Layer {
   handleInput(event: InputEvent, ctx: LayerContext): void {
     switch (event.type) {
       case "scroll-down":
-        this.scrollBy(SCROLL_STEP_LINES);
+        this.scrollBy(scrollLines(getStringSetting(SCROLL_KEY,"2")));
         return;
       case "scroll-up":
-        this.scrollBy(-SCROLL_STEP_LINES);
+        this.scrollBy(-scrollLines(getStringSetting(SCROLL_KEY,"2")));
         return;
       case "click":
         this.toggleTracking();
@@ -192,8 +205,9 @@ export class TeleprompterReaderLayer implements Layer {
     const total = this.script.words.length;
     const percent = total === 0 ? 0 : Math.round((100 * this.tracker.position) / total);
     const right = `${this.tracking ? (this.status ? teleprompterLabel(this.status,font,normalizeSettingsLanguage(getStringSetting(SETTINGS_LANGUAGE_KEY,"ar"))) : uiLabel("Listening")) : uiLabel("Paused")}   ${percent}%`;
-    const rightWidth = font.measureText(right);
-    image.drawText(font, x + width - rightWidth, y, right, 110);
+    const fitted = truncateText(font,right,Math.max(0,width));
+    const rightWidth = font.measureText(fitted);
+    if(rightWidth<=width)image.drawText(font, x + width - rightWidth, y, fitted, 110);
     const titleMax = width - rightWidth - 12;
     if (titleMax > 20) {
       image.drawText(font, x, y, truncateText(font, this.title, titleMax), 110);

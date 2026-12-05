@@ -1,3 +1,6 @@
+import { getStringSetting } from "../../native/settings-store";
+import { SETTINGS_LANGUAGE_KEY, normalizeSettingsLanguage } from "../../ui/dashboard/settings-labels";
+import { arabicAppLabel } from "../../graphics/arabic-app-labels";
 // The calculator app layer for FaceClaw: a spoken (or typed) problem in, an
 // exact answer on the lens.
 //
@@ -442,7 +445,7 @@ export class CalculatorLayer implements Layer {
     let x = column.x;
     const underlineY = y + TAB_UNDERLINE_OFFSET;
     for (const mode of CALCULATOR_MODES) {
-      const label = modeLabel(mode);
+      const label = arabicAppLabel(modeLabel(mode),font,normalizeSettingsLanguage(getStringSetting(SETTINGS_LANGUAGE_KEY,"ar")));
       const active = mode === this.mode;
       image.drawText(font, x, y, label, active ? 245 : 105);
       image.drawLine(x, underlineY, x + font.measureText(label), underlineY, active ? 200 : 30);
@@ -560,7 +563,7 @@ export class CalculatorLayer implements Layer {
       : this.listening === "continuous"
         ? `Say a problem, then "${modeLabel(this.mode).toLowerCase()} it"`
         : "Tap to say a problem — or use Voice input to type one";
-    const lines = wrapText(font, prompt, column.width - 2 * PROMPT_INDENT);
+    const lines = wrapText(font, arabicAppLabel(prompt,font,normalizeSettingsLanguage(getStringSetting(SETTINGS_LANGUAGE_KEY,"ar"))), column.width - 2 * PROMPT_INDENT);
     const step = lineStep(font);
     let y = Math.round((bodyTop + bodyBottom - lines.length * step) / 2);
     for (const line of lines) {
@@ -571,7 +574,7 @@ export class CalculatorLayer implements Layer {
 
   private paintHeardLine(image: GrayImage, font: UiFont, column: Column, y: number): void {
     if (!this.lastInput) return;
-    const label = this.textInput ? "Entered" : "Heard";
+    const label = arabicAppLabel(this.textInput ? "Entered" : "Heard",font,normalizeSettingsLanguage(getStringSetting(SETTINGS_LANGUAGE_KEY,"ar")));
     image.drawText(font, column.x, y, label, 110);
     const x = column.x + font.measureText(label) + 10;
     image.drawText(font, x, y, truncateText(font, this.lastInput, column.x + column.width - x), 160);

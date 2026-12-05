@@ -1,0 +1,13 @@
+{
+  "revision": "G2Arabic/4",
+  "sourceCommit": "161b1780df609dcb70ec953327be1e5b5107a130",
+  "run": 47557044729,
+  "stockSha256": "187ccf2bcc5c17a212106e8a376745511e8289c4232b634a7ea94b9bf25a0979",
+  "candidateSha256": "1b428b309b872e77dcb23a95ff97c91262ca8dc3578e7bf6e713cf887ba13881",
+  "rawPayloadSha256": "a0199ec398be8ecd2e0847a3f895a030aec60249ce4acc470ad9c227470ecf0c",
+  "rawMainSha256": "3b1a1ac79267ae51b2d0632b0e4587fa6667523b8771299d3f0fb2ec776a0a5c",
+  "bundleBytes": 4635719,
+  "payloadBytes": 3856476,
+  "flashAuthorized": false,
+  "fullBootVerified": false
+}

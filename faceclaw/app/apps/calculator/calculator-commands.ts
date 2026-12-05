@@ -53,11 +53,11 @@ export function modeBranch(mode: CalculatorMode): MathBranchMode {
 export function modeSpokenCommands(mode: CalculatorMode): string[] {
   switch (mode) {
     case "solve":
-      return ["solve", "solve it"];
+      return ["solve", "solve it", "حل", "حل المسألة"];
     case "explain":
-      return ["explain", "explain it"];
+      return ["explain", "explain it", "اشرح", "اشرح الحل"];
     case "graph":
-      return ["graph", "graph it"];
+      return ["graph", "graph it", "ارسم", "ارسم المنحنى"];
   }
 }
 

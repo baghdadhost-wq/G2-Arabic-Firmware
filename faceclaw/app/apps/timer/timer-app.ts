@@ -14,6 +14,9 @@
  * All state lives in the engine (timer-engine.ts); this file only paints it
  * and turns gestures into engine calls.
  */
+import { getStringSetting } from "../../native/settings-store";
+import { SETTINGS_LANGUAGE_KEY, normalizeSettingsLanguage } from "../../ui/dashboard/settings-labels";
+import { arabicAppLabel } from "../../graphics/arabic-app-labels";
 import { GrayImage, type UiFont } from "../../graphics/image";
 import { getFont } from "../../graphics/bdffont";
 import { ensurePreinstalledFonts, installedFontPath } from "../../graphics/installed-fonts";
@@ -193,6 +196,9 @@ function fittingDigitFont(text: string, maxWidth: number, sizes: readonly number
 // ---------------------------------------------------------------------------
 // The layer
 
+function uiLabel(key:string,font:object=smallFont()):string {
+  return arabicAppLabel(key,font,normalizeSettingsLanguage(getStringSetting(SETTINGS_LANGUAGE_KEY,"ar")));
+}
 export class TimersLayer implements Layer {
   readonly acceptsDirectional = true;
 
@@ -229,11 +235,11 @@ export class TimersLayer implements Layer {
 
   private buildRows(now: number): Row[] {
     const state = timerEngine.state;
-    const rows: Row[] = [{ key: "h:timers", kind: "header", title: "TIMERS" }];
+    const rows: Row[] = [{ key: "h:timers", kind: "header", title: uiLabel("TIMERS") }];
     for (const timer of sortTimers(state.timers, now)) rows.push({ key: timerKey(timer), kind: "timer", timer });
     rows.push({ key: "new-timer", kind: "new-timer" });
-    rows.push({ key: "h:stopwatch", kind: "header", title: "STOPWATCH" }, { key: "stopwatch", kind: "stopwatch" });
-    rows.push({ key: "h:alarms", kind: "header", title: "ALARMS" });
+    rows.push({ key: "h:stopwatch", kind: "header", title: uiLabel("STOPWATCH") }, { key: "stopwatch", kind: "stopwatch" });
+    rows.push({ key: "h:alarms", kind: "header", title: uiLabel("ALARMS") });
     for (const alarm of sortAlarms(state.alarms)) rows.push({ key: alarmKey(alarm), kind: "alarm", alarm });
     rows.push({ key: "new-alarm", kind: "new-alarm" });
     return rows;
@@ -508,7 +514,7 @@ export class TimersLayer implements Layer {
         }
         const durationMs = ((mode.hours * 60 + mode.minutes) * 60 + mode.seconds) * 1000;
         if (durationMs <= 0) {
-          this.notice = "Choose a duration longer than zero";
+          this.notice = uiLabel("Choose a duration longer than zero");
           mode.field = 0;
           return;
         }
@@ -662,7 +668,7 @@ export class TimersLayer implements Layer {
           });
         }
         items.push({
-          label: "Fine-tune a duration",
+          label: uiLabel("Fine-tune a duration"),
           onSelect: (ctx) => {
             ctx.stack.pop();
             this.openFine("", timerEngine.state.recentDurationsMs[0] ?? DEFAULT_TIMER_DURATION_MS);
@@ -679,7 +685,7 @@ export class TimersLayer implements Layer {
         break;
     }
     items.push({
-      label: "Settings",
+      label: uiLabel("Settings"),
       onSelect: (ctx) => ctx.stack.push(new WindowMenuLayer("Timers settings", this.settingsMenuItems())),
     });
     return items;
@@ -689,7 +695,7 @@ export class TimersLayer implements Layer {
     const items: MenuItem[] = [];
     if (mode.kind === "dial") {
       items.push({
-        label: "Fine-tune (h:mm:ss)",
+        label: uiLabel("Fine-tune (h:mm:ss)"),
         onSelect: (ctx) => {
           ctx.stack.pop();
           this.openFine(mode.label, DURATION_LADDER_MS[mode.index]!);
@@ -697,14 +703,14 @@ export class TimersLayer implements Layer {
       });
     }
     items.push({
-      label: mode.label ? `Label: ${mode.label}` : "Set a label",
+      label: mode.label ? `Label: ${mode.label}` : uiLabel("Set a label"),
       onSelect: (ctx) => {
         ctx.stack.pop();
         this.askForLabel({ kind: "new-timer" });
       },
     });
     items.push({
-      label: "Cancel",
+      label: uiLabel("Cancel"),
       onSelect: (ctx) => {
         ctx.stack.pop();
         this.mode = { kind: "list" };
@@ -718,34 +724,34 @@ export class TimersLayer implements Layer {
     const items: MenuItem[] = [];
     if (phase === "rung") {
       items.push(
-        { label: "Dismiss", onSelect: (ctx) => { ctx.stack.pop(); timerEngine.removeTimer(timer.id); } },
-        { label: "Again", onSelect: (ctx) => { ctx.stack.pop(); timerEngine.restartTimer(timer.id); } },
+        { label: uiLabel("Dismiss"), onSelect: (ctx) => { ctx.stack.pop(); timerEngine.removeTimer(timer.id); } },
+        { label: uiLabel("Again"), onSelect: (ctx) => { ctx.stack.pop(); timerEngine.restartTimer(timer.id); } },
       );
     }
     items.push({
-      label: "+1 minute",
+      label: uiLabel("+1 minute"),
       onSelect: (ctx) => {
         ctx.stack.pop();
         timerEngine.addTimerTime(timer.id, MINUTE_MS);
       },
     });
     if (phase === "running") {
-      items.push({ label: "Pause", onSelect: (ctx) => { ctx.stack.pop(); timerEngine.pauseTimer(timer.id); } });
+      items.push({ label: uiLabel("Pause"), onSelect: (ctx) => { ctx.stack.pop(); timerEngine.pauseTimer(timer.id); } });
     } else if (phase === "paused") {
-      items.push({ label: "Resume", onSelect: (ctx) => { ctx.stack.pop(); timerEngine.resumeTimer(timer.id); } });
+      items.push({ label: uiLabel("Resume"), onSelect: (ctx) => { ctx.stack.pop(); timerEngine.resumeTimer(timer.id); } });
     }
     if (phase !== "rung") {
-      items.push({ label: "Restart", onSelect: (ctx) => { ctx.stack.pop(); timerEngine.restartTimer(timer.id); } });
+      items.push({ label: uiLabel("Restart"), onSelect: (ctx) => { ctx.stack.pop(); timerEngine.restartTimer(timer.id); } });
     }
     items.push({
-      label: timer.label ? `Label: ${timer.label}` : "Set a label",
+      label: timer.label ? `Label: ${timer.label}` : uiLabel("Set a label"),
       onSelect: (ctx) => {
         ctx.stack.pop();
         this.askForLabel({ kind: "timer", id: timer.id });
       },
     });
     if (phase !== "rung") {
-      items.push({ label: "Delete", onSelect: (ctx) => { ctx.stack.pop(); timerEngine.removeTimer(timer.id); } });
+      items.push({ label: uiLabel("Delete"), onSelect: (ctx) => { ctx.stack.pop(); timerEngine.removeTimer(timer.id); } });
     }
     return items;
   }
@@ -755,17 +761,17 @@ export class TimersLayer implements Layer {
     const running = stopwatchIsRunning(stopwatch);
     const items: MenuItem[] = [];
     if (running) {
-      items.push({ label: "Lap", onSelect: (ctx) => { ctx.stack.pop(); timerEngine.stopwatchLap(); } });
+      items.push({ label: uiLabel("Lap"), onSelect: (ctx) => { ctx.stack.pop(); timerEngine.stopwatchLap(); } });
     }
     items.push({
-      label: running ? "Stop" : "Start",
+      label: uiLabel(running ? "Stop" : "Start"),
       onSelect: (ctx) => {
         ctx.stack.pop();
         timerEngine.stopwatchToggle();
       },
     });
     items.push({
-      label: "Reset",
+      label: uiLabel("Reset"),
       disabled: () => stopwatchElapsedMs(timerEngine.state.stopwatch, Date.now()) === 0,
       onSelect: (ctx) => {
         ctx.stack.pop();
@@ -779,7 +785,7 @@ export class TimersLayer implements Layer {
     const items: MenuItem[] = [];
     if (alarm.ringingSinceMs !== null) {
       items.push(
-        { label: "Dismiss", onSelect: (ctx) => { ctx.stack.pop(); timerEngine.dismissAlarm(alarm.id); } },
+        { label: uiLabel("Dismiss"), onSelect: (ctx) => { ctx.stack.pop(); timerEngine.dismissAlarm(alarm.id); } },
         {
           label: `Snooze ${timersSnoozeSetting.get()} min`,
           onSelect: (ctx) => { ctx.stack.pop(); timerEngine.snoozeAlarm(alarm.id); },
@@ -787,7 +793,7 @@ export class TimersLayer implements Layer {
       );
     } else {
       items.push({
-        label: alarm.enabled ? "Turn off" : "Turn on",
+        label: uiLabel(alarm.enabled ? "Turn off" : "Turn on"),
         onSelect: (ctx) => {
           ctx.stack.pop();
           timerEngine.setAlarmEnabled(alarm.id, !alarm.enabled);
@@ -795,7 +801,7 @@ export class TimersLayer implements Layer {
       });
     }
     items.push({
-      label: "Change time",
+      label: uiLabel("Change time"),
       onSelect: (ctx) => {
         ctx.stack.pop();
         this.openAlarmTime(alarm);
@@ -806,13 +812,13 @@ export class TimersLayer implements Layer {
       onSelect: (ctx) => ctx.stack.push(new WindowMenuLayer("Repeat", this.repeatMenuItems(alarm.id))),
     });
     items.push({
-      label: alarm.label ? `Label: ${alarm.label}` : "Set a label",
+      label: alarm.label ? `Label: ${alarm.label}` : uiLabel("Set a label"),
       onSelect: (ctx) => {
         ctx.stack.pop();
         this.askForLabel({ kind: "alarm", id: alarm.id });
       },
     });
-    items.push({ label: "Delete", onSelect: (ctx) => { ctx.stack.pop(); timerEngine.deleteAlarm(alarm.id); } });
+    items.push({ label: uiLabel("Delete"), onSelect: (ctx) => { ctx.stack.pop(); timerEngine.deleteAlarm(alarm.id); } });
     return items;
   }
 
@@ -835,7 +841,7 @@ export class TimersLayer implements Layer {
     for (let index = 0; index < 7; index++) {
       const bit = DAY_BITS[index]!;
       items.push({
-        label: DAY_FULL_NAMES[index]!,
+        label: uiLabel(DAY_FULL_NAMES[index]!),
         onSelect: () => timerEngine.setAlarmDays(alarmId, days() ^ bit),
         render: (args) =>
           drawToggleMenuItem(args.image, smallFont(), args.x, args.y, args.width, args.text, (days() & bit) !== 0, args.selected),
@@ -865,7 +871,7 @@ export class TimersLayer implements Layer {
       },
       toggle("12-hour clock", () => twelveHour(), (value) => timeFormatSetting.set(value ? "12h" : "24h")),
       {
-        label: "Phone alarm check",
+        label: uiLabel("Phone alarm check"),
         onSelect: (ctx) => {
           timerEngine.refreshReliability(true);
           const issues = timerEngine.phoneReliabilityIssues();
@@ -967,13 +973,13 @@ export class TimersLayer implements Layer {
         break;
       }
       case "new-timer":
-        image.drawText(font, textX, textY, "+ New timer", shade(selected ? 220 : 150));
+        image.drawText(font, textX, textY, uiLabel("+ New timer",font), shade(selected ? 220 : 150));
         break;
       case "stopwatch": {
         const stopwatch = timerEngine.state.stopwatch;
         const running = stopwatchIsRunning(stopwatch);
         const elapsed = formatElapsed(stopwatchElapsedMs(stopwatch, now), false);
-        image.drawText(font, textX, textY, "Stopwatch", running ? bright : soft);
+        image.drawText(font, textX, textY, uiLabel("Stopwatch",font), running ? bright : soft);
         image.drawText(font, x + width - 4 - font.measureText(elapsed), textY, elapsed, running ? bright : soft);
         break;
       }
@@ -994,7 +1000,7 @@ export class TimersLayer implements Layer {
         break;
       }
       case "new-alarm":
-        image.drawText(font, textX, textY, "+ New alarm", shade(selected ? 220 : 150));
+        image.drawText(font, textX, textY, uiLabel("+ New alarm",font), shade(selected ? 220 : 150));
         break;
       default:
         break;
@@ -1009,7 +1015,7 @@ export class TimersLayer implements Layer {
       case "new-timer": {
         const last = timerEngine.state.recentDurationsMs[0] ?? DEFAULT_TIMER_DURATION_MS;
         const block = new StageBlock(stage);
-        block.title(image, "New timer", 200);
+        block.title(image, uiLabel("New timer"), 200);
         block.digits(image, formatCountdown(last), 110);
         block.line(image, `${formatDurationWords(last)} last time`, 120);
         block.hints(image, [[GESTURE_CLICK, "choose duration"], [GESTURE_SHORT_THEN_LONG_PRESS, "recent"]]);
@@ -1023,9 +1029,9 @@ export class TimersLayer implements Layer {
         return;
       case "new-alarm": {
         const block = new StageBlock(stage);
-        block.title(image, "New alarm", 200);
+        block.title(image, uiLabel("New alarm"), 200);
         block.digits(image, twelveHour() ? "7:00" : "07:00", 110);
-        block.line(image, "Rings once unless you set a repeat", 120);
+        block.line(image, uiLabel("Rings once unless you set a repeat"), 120);
         block.hints(image, [[GESTURE_CLICK, "set time"]]);
         return;
       }
@@ -1039,7 +1045,7 @@ export class TimersLayer implements Layer {
     const phase = timerPhase(timer);
     if (phase === "rung") {
       const flash = Math.floor(now / 1000) % 2 === 0;
-      block.title(image, "Time's up", flash ? 255 : 170);
+      block.title(image, uiLabel("Time's up"), flash ? 255 : 170);
       block.digits(image, `+${formatCountdown(now - timer.rungAtMs!)}`, 200);
       block.line(image, `${timerDisplayName(timer)} · rang at ${formatClockAt(timer.rungAtMs!, twelveHour())}`, 150);
       block.buttons(image, ["Dismiss", "Again"], this.ringButton, focused);
@@ -1063,7 +1069,7 @@ export class TimersLayer implements Layer {
     const running = stopwatchIsRunning(stopwatch);
     const elapsed = stopwatchElapsedMs(stopwatch, now);
     const block = new StageBlock(stage);
-    block.title(image, running ? "Stopwatch · Running" : elapsed > 0 ? "Stopwatch · Stopped" : "Stopwatch", 200);
+    block.title(image, uiLabel(running ? "Stopwatch · Running" : elapsed > 0 ? "Stopwatch · Stopped" : "Stopwatch"), 200);
     // Tenths only while stopped: the display updates once a second while running.
     block.digits(image, formatElapsed(elapsed, !running), running ? 250 : elapsed > 0 ? 200 : 130);
     const laps = stopwatch.lapsMs;
@@ -1380,7 +1386,7 @@ export function createTimerAppWindow(options: InProcessAppOptions): InProcessWin
   const app = createInProcessWindow({
     appId: "timer",
     windowId: TIMER_WINDOW_ID,
-    title: "Timers",
+    title: uiLabel("Timers"),
     iconLetter: "T",
     icon: "timer",
     closeable: true,

@@ -42,7 +42,7 @@
       "status": "not-authorized"
     }
   },
-  "apps": "deferred",
+  "apps": "batch-four source implemented; qualification pending",
   "batchOne": {
     "v2": {
       "status": "passed bounded startup and isolated ARM tests",
@@ -85,7 +85,7 @@
   },
   "batchThree": {
     "revision": "G2Arabic/4",
-    "status": "pending",
+    "status": "passed bounded verification",
     "gates": [
       "exact production sequence parser",
       "5000 deterministic sanitizer cases",
@@ -94,6 +94,20 @@
       "unchanged activation hold"
     ],
     "foundationApproved": false,
-    "physicalFlashAuthorized": false
+    "physicalFlashAuthorized": false,
+    "run": 47557044729,
+    "candidateSha256": "1b428b309b872e77dcb23a95ff97c91262ca8dc3578e7bf6e713cf887ba13881",
+    "rawSha256": "3b1a1ac79267ae51b2d0632b0e4587fa6667523b8771299d3f0fb2ec776a0a5c",
+    "stressCases": 5000,
+    "valid": 2862,
+    "rejected": 2138,
+    "armCases": 27,
+    "fixtureMaxStackBytes": 3052,
+    "mramHeadroom": 42948
+  },
+  "batchFour": {
+    "status": "pending",
+    "scope": "fixed timer/calculator labels, Arabic mode aliases, teleprompter reading preferences, offline app encoder against exact /4 parser",
+    "physicalTransportEnabled": false
   }
 }
