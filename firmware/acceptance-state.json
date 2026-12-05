@@ -62,7 +62,7 @@
   },
   "batchTwo": {
     "revision": "G2Arabic/3",
-    "status": "pending",
+    "status": "passed bounded verification",
     "gates": [
       "display list opcode 11 integration",
       "exact ARM wire handler and two independent buffers",
@@ -75,6 +75,25 @@
       "full boot",
       "physical interrupted-write recovery"
     ],
-    "run": 47556066674
+    "run": 47556066674,
+    "bundleSha256": "6094e92c910f3b65a2135604e1b93086462fbb1d9a20365e190ada6e812036c0",
+    "rawSha256": "711934e134b617250540df25ad4c1a3b58a2f6ab401e286b2c69839842c0175e",
+    "armCases": 18,
+    "wireArtifact": 15948246077,
+    "otaArtifact": 15948106442,
+    "startupArtifact": 15947298463
+  },
+  "batchThree": {
+    "revision": "G2Arabic/4",
+    "status": "pending",
+    "gates": [
+      "exact production sequence parser",
+      "5000 deterministic sanitizer cases",
+      "measured instruction and stack bounds",
+      "same candidate OTA and boot integrity",
+      "unchanged activation hold"
+    ],
+    "foundationApproved": false,
+    "physicalFlashAuthorized": false
   }
 }
