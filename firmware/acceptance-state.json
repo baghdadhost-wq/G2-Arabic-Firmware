@@ -242,7 +242,16 @@
     "stockPublicSource": {
       "url": "https://cdn.evenreal.co/firmware/a0d486afe862a9121657477b98667c95.bin",
       "sha256": "363198f8d543a5c1181d8a213e9077285cb865700a1885c8dc7c1b9324fd0e05",
-      "status": "comparison queued; not rebase"
+      "status": "initial comparison verified stock identity and CRC, failed on distinct TOC entryId versus component typeId; corrected and pending"
     }
+  },
+  "rebase240": {
+    "status": "inventory and isolated renderer qualification pending",
+    "failedComparisonRun": 47562451177,
+    "oldCandidatePreserved": true,
+    "scope": "176 guards, 43 live patch sites, 120 dependencies; unique byte matches are not approved relocation; separate isolated renderer at new stock tail",
+    "fullRebaseQualified": false,
+    "fullBootVerified": false,
+    "physicalFlashAuthorized": false
   }
 }

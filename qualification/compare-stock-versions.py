@@ -21,7 +21,7 @@ def analyze(image):
     result={}
     for s in segs:
         p=image[s['off']+128:s['off']+s['size']]
-        item={'typeId':s['eid'],'offset':s['off'],'bytes':len(p),'crc32c':f"{s['crc']:08x}",'sha256':sha(p)}
+        item={'entryId':s['eid'],'typeId':struct.unpack_from('<I',s['sub'],0x24)[0],'offset':s['off'],'bytes':len(p),'crc32c':f"{s['crc']:08x}",'sha256':sha(p)}
         if s['fn']==g.REQUIRED_SEGMENT:
             assert len(p)>=40
             sp,reset=struct.unpack_from('<II',p,32)
@@ -36,7 +36,7 @@ a,b=analyze(old),analyze(new)
 assert set(a)==set(b)==set(lock['components'])
 for name,d in b.items():
     q=lock['components'][name]
-    for k in ('typeId','bytes','crc32c','sha256'):assert d[k]==q[k],(name,k)
+    for k in ('typeId','bytes','crc32c','sha256'):assert d[k]==q[k],(name,k,d[k],q[k])
 diff=[{'name':n,'identicalPayload':a[n]['sha256']==b[n]['sha256'],'old':a[n],'new':b[n]} for n in sorted(a)]
 patch=json.loads((up/'patches/cfw_patches.json').read_text())
 assert patch['base_sha256']==sha(old) and len(patch['patches'])==50
