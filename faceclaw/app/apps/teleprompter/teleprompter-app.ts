@@ -1,3 +1,6 @@
+import { getStringSetting } from "../../native/settings-store";
+import { SETTINGS_LANGUAGE_KEY, normalizeSettingsLanguage } from "../../ui/dashboard/settings-labels";
+import { teleprompterLabel } from "./teleprompter-labels";
 import { getDefaultSmallFont } from "../../graphics/ui-fonts";
 import { truncateText } from "../../graphics/textwrap";
 import { readTextFile, type DirectoryEntry } from "../../native/file-access";
@@ -22,6 +25,10 @@ import {
   touchRecentScript,
 } from "./recent-files";
 
+function uiLabel(key:string):string {
+  return teleprompterLabel(key,getDefaultSmallFont(),normalizeSettingsLanguage(getStringSetting(SETTINGS_LANGUAGE_KEY,"ar")));
+}
+
 export const TELEPROMPTER_WINDOW_ID = "teleprompter";
 export const TELEPROMPTER_SURFACE_ID = "window:teleprompter";
 
@@ -44,7 +51,7 @@ export type TeleprompterAppOptions = InProcessAppOptions & {
  */
 export function createTeleprompterAppWindow(options: TeleprompterAppOptions): InProcessWindow {
   // The home menu's items are replaced (refreshHome) whenever the recents change.
-  const home = new MenuLayer("Teleprompter", [], HOME_LAYOUT);
+  const home = new MenuLayer(uiLabel("Teleprompter"), [], HOME_LAYOUT);
   let created: InProcessWindow | null = null;
   let notice = "";
 
@@ -64,7 +71,7 @@ export function createTeleprompterAppWindow(options: TeleprompterAppOptions): In
     const text = readTextFile(path);
     if (text === null) {
       removeRecentScript(path);
-      notice = `Could not read ${name}`;
+      notice = `${uiLabel("Could not read")} ${name}`;
       options.appendLog(`teleprompter: could not read ${path}`);
       refreshHome();
       return;
@@ -94,7 +101,7 @@ export function createTeleprompterAppWindow(options: TeleprompterAppOptions): In
       onLeave: () => stack.pop(),
       onFilePicked: (entry: DirectoryEntry, pickCtx) => {
         if (!SCRIPT_FILE.test(entry.name)) {
-          notice = "Pick a text file (.txt, .md)";
+          notice = uiLabel("Pick a text file (.txt, .md)");
           return;
         }
         pickCtx.stack.pop();
@@ -108,7 +115,7 @@ export function createTeleprompterAppWindow(options: TeleprompterAppOptions): In
     const font = getDefaultSmallFont();
     const items: MenuItem[] = [
       {
-        label: "Browse for a script...",
+        label: uiLabel("Browse for a script..."),
         onSelect: (ctx) => openBrowser(ctx),
       },
     ];
@@ -140,7 +147,7 @@ export function createTeleprompterAppWindow(options: TeleprompterAppOptions): In
   created = createInProcessWindow({
     appId: "teleprompter",
     windowId: TELEPROMPTER_WINDOW_ID,
-    title: "Teleprompter",
+    title: uiLabel("Teleprompter"),
     iconLetter: "Tp",
     icon: "scroll-text",
     closeable: true,
@@ -152,7 +159,7 @@ export function createTeleprompterAppWindow(options: TeleprompterAppOptions): In
       if (top !== home) return [];
       return [
         {
-          label: "Clear recent scripts",
+          label: uiLabel("Clear recent scripts"),
           onSelect: (ctx) => {
             clearRecentScripts();
             refreshHome();

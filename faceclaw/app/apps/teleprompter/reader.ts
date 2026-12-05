@@ -1,3 +1,6 @@
+import { getStringSetting } from "../../native/settings-store";
+import { SETTINGS_LANGUAGE_KEY, normalizeSettingsLanguage } from "../../ui/dashboard/settings-labels";
+import { teleprompterLabel } from "./teleprompter-labels";
 import { GrayImage, type UiFont } from "../../graphics/image";
 import { truncateText } from "../../graphics/textwrap";
 import { getDefaultMediumFont, getDefaultSmallFont } from "../../graphics/ui-fonts";
@@ -8,6 +11,10 @@ import { type MenuItem } from "../../ui/menu";
 import { lineStep } from "../../ui/metrics";
 import { clamp } from "../../util/numeric-util";
 import { ScriptTracker, tokenizeScript, type TokenizedScript } from "./script-tracker";
+
+function uiLabel(key:string):string {
+  return teleprompterLabel(key,getDefaultSmallFont(),normalizeSettingsLanguage(getStringSetting(SETTINGS_LANGUAGE_KEY,"ar")));
+}
 
 /** Gap between the last body line and the footer. */
 const FOOTER_GAP = 4;
@@ -96,14 +103,14 @@ export class TeleprompterReaderLayer implements Layer {
   buildMenuItems(): MenuItem[] {
     return [
       {
-        label: this.tracking ? "Pause voice tracking" : "Resume voice tracking",
+        label: uiLabel(this.tracking ? "Pause voice tracking" : "Resume voice tracking"),
         onSelect: (ctx) => {
           this.toggleTracking();
           ctx.stack.pop();
         },
       },
       {
-        label: "Restart from the top",
+        label: uiLabel("Restart from the top"),
         onSelect: (ctx) => {
           this.tracker.anchor(0);
           this.firstLine = 0;
@@ -184,7 +191,7 @@ export class TeleprompterReaderLayer implements Layer {
   private paintFooter(image: GrayImage, font: UiFont, x: number, width: number, y: number): void {
     const total = this.script.words.length;
     const percent = total === 0 ? 0 : Math.round((100 * this.tracker.position) / total);
-    const right = `${this.tracking ? this.status || "Listening" : "Paused"}   ${percent}%`;
+    const right = `${this.tracking ? (this.status ? teleprompterLabel(this.status,font,normalizeSettingsLanguage(getStringSetting(SETTINGS_LANGUAGE_KEY,"ar"))) : uiLabel("Listening")) : uiLabel("Paused")}   ${percent}%`;
     const rightWidth = font.measureText(right);
     image.drawText(font, x + width - rightWidth, y, right, 110);
     const titleMax = width - rightWidth - 12;

@@ -245,26 +245,27 @@ class StockFlowsTest {
         declined.responder = promptResponder(declined, 0, mapOf())
         var events = PromptEvents()
         FlashPromptFlow(declined, R, "", "w", false, events, fast, testPlatform()).run()
-        assertEquals(false, events.result)
-        assertEquals("result:declined", events.states.last())
-        assertEquals(null, events.battery)
+        assertEquals(false, events.result, "decline: " + events.logs.joinToString("\n"))
+        assertEquals("result:declined", events.states.last(), "decline states: " + events.states)
+        assertEquals(null, events.battery, "decline battery")
 
         val silent = FakeStockLink()
         silent.responder = promptResponder(silent, null, mapOf())
         events = PromptEvents()
         FlashPromptFlow(silent, R, "", "w", false, events, fast, testPlatform()).run()
-        assertEquals(null, events.result)
-        assertEquals("timeout:No response from the glasses.", events.states.last())
+        assertEquals(null, events.result, "timeout: " + events.logs.joinToString("\n"))
+        assertEquals("timeout:No response from the glasses.", events.states.last(), "timeout states: " + events.states)
         // Heartbeats (EvenHub cmd 12) kept the page alive while waiting (interval 15 ms, wait 80 ms).
-        assertTrue(silent.writes.count { it.sid == BleProtocol.SID_EVENHUB && BleProtocol.readVarintFieldValue(BleProtocol.stripTrailingCrc(it.pb), 1, -1) == 12 } >= 2)
+        val heartbeats = silent.writes.count { it.sid == BleProtocol.SID_EVENHUB && BleProtocol.readVarintFieldValue(BleProtocol.stripTrailingCrc(it.pb), 1, -1) == 12 }
+        assertTrue(heartbeats >= 2, "heartbeat count=$heartbeats; states=${events.states}; logs=${events.logs}")
 
         val skipped = FakeStockLink()
         skipped.responder = promptResponder(skipped, null, mapOf(R to 50))
         events = PromptEvents()
         FlashPromptFlow(skipped, R, L, "w", true, events, fast, testPlatform()).run()
-        assertEquals(true, events.result)
-        assertEquals(50 to -1, events.battery)
-        assertFalse(skipped.writes.any { it.sid == BleProtocol.SID_EVENHUB })
+        assertEquals(true, events.result, "skip: " + events.logs.joinToString("\n"))
+        assertEquals(50 to -1, events.battery, "skip battery")
+        assertFalse(skipped.writes.any { it.sid == BleProtocol.SID_EVENHUB }, "skip must not create prompt")
 
         val lost = FakeStockLink()
         lost.responder = { w ->
@@ -273,7 +274,7 @@ class StockFlowsTest {
         }
         events = PromptEvents()
         FlashPromptFlow(lost, R, "", "w", false, events, fast, testPlatform()).run()
-        assertEquals("disconnected:Lost connection to the glasses.", events.states.last())
+        assertEquals("disconnected:Lost connection to the glasses.", events.states.last(), "disconnect: " + events.logs.joinToString("\n"))
     }
 
     @Test
