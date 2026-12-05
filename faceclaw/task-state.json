@@ -1,0 +1,364 @@
+{
+  "schema": 1,
+  "version": "1.8-alpha",
+  "upstream": "9d8d25092fed24c700c5b55da09f3251a8a2090e",
+  "simulator": {
+    "repository": "baghdadhost-wq/G2-Virtual-Lab",
+    "revision": "a42b4f731425508443cc77158461e3ac70a113d8",
+    "compatibilityRevision": "58b8a682dc7f3f82fbe0561b0c4ca26b1ddbf525"
+  },
+  "tasks": [
+    {
+      "id": "F001",
+      "title": "Migrate overlay to independent fork",
+      "depends": [],
+      "status": "verified"
+    },
+    {
+      "id": "F002",
+      "title": "Resolve 11 prior harness failures and pass full regression",
+      "depends": [
+        "F001"
+      ],
+      "status": "verified",
+      "evidence": {
+        "run": 47503855109,
+        "revision": "bdddf5ee373045c960f67dd65405523fba00be86",
+        "js": {
+          "job": 145623627730,
+          "tests": 1535,
+          "passed": 1531,
+          "failed": 0,
+          "skipped": 4
+        },
+        "kotlin": {
+          "job": 145623627716,
+          "conclusion": "success"
+        },
+        "evenhub": "success",
+        "stats": "success",
+        "secretScan": {
+          "run": 47503855195,
+          "conclusion": "success"
+        }
+      }
+    },
+    {
+      "id": "F003",
+      "title": "Native iOS simulator and device compilation",
+      "depends": [
+        "F002"
+      ],
+      "status": "verified",
+      "evidence": {
+        "run": 47510994839,
+        "job": 145645978320,
+        "revision": "eb85bda3d0c584edf4a734936b2011f4ce7c4ff5",
+        "artifact": 15929283231,
+        "sha256": "8ff276a7c51bf1633ab93277e62cf45ea14c04636ed3e0ef1a6c2b04a38f9bc6",
+        "fontAndLicenseInIpa": true,
+        "scope": "native simulator tests and unsigned device compile/package; no signed or physical verification"
+      }
+    },
+    {
+      "id": "F004",
+      "title": "Unsigned IPA packaging and artifact validation",
+      "depends": [
+        "F003"
+      ],
+      "status": "verified",
+      "evidence": {
+        "run": 47510994839,
+        "job": 145645978320,
+        "revision": "eb85bda3d0c584edf4a734936b2011f4ce7c4ff5",
+        "artifact": 15929283231,
+        "sha256": "8ff276a7c51bf1633ab93277e62cf45ea14c04636ed3e0ef1a6c2b04a38f9bc6",
+        "fontAndLicenseInIpa": true,
+        "scope": "native simulator tests and unsigned device compile/package; no signed or physical verification"
+      }
+    },
+    {
+      "id": "F005",
+      "title": "Verify signed installation and original features on iPhone",
+      "depends": [
+        "F004"
+      ],
+      "status": "blocked"
+    },
+    {
+      "id": "F006",
+      "title": "Audit Arabic shaping/RTL and add regression fixtures",
+      "depends": [
+        "F002"
+      ],
+      "status": "verified",
+      "evidence": {
+        "run": 47510994820,
+        "job": 145645978380,
+        "revision": "eb85bda3d0c584edf4a734936b2011f4ce7c4ff5",
+        "js": {
+          "tests": 1543,
+          "passed": 1539,
+          "failed": 0,
+          "skipped": 4
+        },
+        "headerTests": 3,
+        "unicodeGuard": "passed",
+        "scope": "Arabic shaping audit, regression and static font coverage verified; layout/native placement remain F007",
+        "freshRun": 47508831928,
+        "freshJob": 145639180489,
+        "peerRevision": "c2f29e4c891f44a97ebc50173c0456e9055e2d05",
+        "freshPassed": 10,
+        "freshSkipped": 0,
+        "previousHostRun": 47510008466,
+        "previousHostJob": 145642881670,
+        "hostRun": 47510529939,
+        "hostJob": 145644521225,
+        "fontAudit": {
+          "artifact": 15928877133,
+          "scope": "33 bundled TTF/BDF fonts, zero of 151 shaped presentation forms in all; LVGL excluded"
+        },
+        "fontCandidate": {
+          "family": "Amiri",
+          "source": "google/fonts@39d11bc313031c9f68e21a297ce5e4a15cc5365e",
+          "gitBlob": "14dfa0d6c80db50460d23daa306a7ac92e74676f",
+          "status": "build-time pinned asset and preinstalled option, coverage/build CI pending"
+        },
+        "fontCoverage": {
+          "artifact": 15928358228,
+          "base": 36,
+          "forms": 151,
+          "basicMarks": 22,
+          "extendedMarks": "28/62"
+        }
+      }
+    },
+    {
+      "id": "F007",
+      "title": "Implement Arabic layout and Slides bitmap fidelity",
+      "depends": [
+        "F006"
+      ],
+      "status": "in_progress",
+      "evidence": {
+        "scope": "Arabic teleprompter contextual hard-wrap, visual token positions, Arabic normalized tracker keys; original LTR paragraph layout unchanged; native accent placement and actual Slides integration still pending",
+        "labRevision": "0c7696b7011533a1052a1a9734e4ae2f1827309c",
+        "priorFontCandidateRun": 47510994820,
+        "verifiedLayout": {
+          "run": 47511830466,
+          "job": 145648636456,
+          "revision": "5f5979aa349dda1e0c48deb0c5ffbe846efa6e33",
+          "labRevision": "a18f8071312f5e64bd80dee2834f29fb0e53321e",
+          "passed": 14,
+          "failed": 0,
+          "skipped": 0,
+          "hostJob": 145648636211,
+          "js": {
+            "tests": 1548,
+            "passed": 1544,
+            "failed": 0,
+            "skipped": 4
+          },
+          "scope": "contextual teleprompter visual spans and logical token identities, normalized Arabic transcript, not native Arabic recognizer or native glyph positioning"
+        },
+        "remaining": "native mark raster and bitmap fidelity; Slides input integration remains F011"
+      }
+    },
+    {
+      "id": "F008",
+      "title": "Investigate actual per-eye routing and capability handshake",
+      "depends": [
+        "F002"
+      ],
+      "status": "in_progress",
+      "evidence": {
+        "revision": "caa43939ef77a3524d04cfee1508a14eac9371df",
+        "scope": "actual companion policy deadlines, admission, ACK masks, ordered replay, synthetic direct core ingress test passed. Real per-eye capability handshake remains pending; no physical BLE or power proof",
+        "note": "Existing CFW stream ID, messageId=0; relay ingress address is not necessarily lens bit; normal global window 3, small private messages up to 8, progress-based deadlines and ordered replay. Lab independent model intentionally differs; do not enable per-eye controls until matching policy and capability checks verified.",
+        "labRevision": "a18f8071312f5e64bd80dee2834f29fb0e53321e",
+        "fixture": "CrossLabWireTest.kt, cross-wire.json ackPolicy",
+        "next": "reuse production SessionLink interface and existing FakeLink tests for H015 live host virtual transport; identify actual capability/version evidence before enabling per-eye controls",
+        "verifiedFresh": {
+          "run": 47511830466,
+          "job": 145648636456,
+          "revision": "5f5979aa349dda1e0c48deb0c5ffbe846efa6e33",
+          "labRevision": "a18f8071312f5e64bd80dee2834f29fb0e53321e",
+          "passed": 14,
+          "failed": 0,
+          "skipped": 0
+        },
+        "liveHost": {
+          "scope": "test-only SessionLink seam sends real wire packets to persistent Node endpoint, fixture stock/control responses explicit, two complete rendered frames checked",
+          "labRevision": "58b8a682dc7f3f82fbe0561b0c4ca26b1ddbf525",
+          "status": "implemented; CI pending"
+        }
+      }
+    },
+    {
+      "id": "F009",
+      "title": "Implement safe opt-in per-eye presentation and recovery",
+      "depends": [
+        "F008"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "F010",
+      "title": "Depth and brightness controls with validated ranges",
+      "depends": [
+        "F009"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "F011",
+      "title": "Integrate Slides external presenter input",
+      "depends": [
+        "F007",
+        "F009"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "F012",
+      "title": "Native app runtime feasibility and bounded lifecycle",
+      "depends": [
+        "F009"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "F013",
+      "title": "Capture/audio/RPC extensions with privacy controls",
+      "depends": [
+        "F002"
+      ],
+      "status": "in_progress",
+      "evidence": {
+        "capture": {
+          "run": 47511830466,
+          "job": 145648636211,
+          "revision": "5f5979aa349dda1e0c48deb0c5ffbe846efa6e33",
+          "scope": "existing full/cropped companion PNG, locked/inactive guard, atomic snapshot dimensions, explicit UI actions and 11 host regression checks; old overlay integrated. Physical lens readback, iOS share UI on device, audio/RPC privacy audit still pending"
+        },
+        "remaining": "audit voice/RPC consent, transport, raw mic logging and native UI; do not reimplement existing crop/export"
+      }
+    },
+    {
+      "id": "F014",
+      "title": "Physical acceptance and verified stock recovery",
+      "depends": [
+        "F005",
+        "F009"
+      ],
+      "status": "blocked"
+    },
+    {
+      "id": "F015",
+      "title": "Audit dependency vulnerabilities and mitigate verified runtime risk before release",
+      "depends": [
+        "F001"
+      ],
+      "status": "in_progress",
+      "evidence": {
+        "run": 47508831854,
+        "artifact": 15928147182,
+        "revision": "ae70fb1171b04e3bc197d68b4a49311ed08837f4",
+        "all": {
+          "app": 20,
+          "evenhub": 5,
+          "stats": 0
+        },
+        "production": {
+          "app": 1,
+          "evenhub": 0,
+          "stats": 0
+        },
+        "targets": [
+          "source-map-js 1.2.1 (>=1.2.2 patched)",
+          "cross-spawn 7.0.6 dev (>=7.1.1 patched)"
+        ],
+        "next": "Exact artifact lock adopted; require new full tests and audit. Remaining dev advisories not cleared.",
+        "previousCandidateRun": 47509505559,
+        "previousCandidateJob": 145641390283,
+        "previousCandidateFailure": "npm update normalized unrelated @oxlint/binding-linux-arm64-gnu metadata; candidate rejected, lock unchanged",
+        "remediationCandidateRun": 47509781988,
+        "remediationCandidateJob": 145642255363,
+        "lockGitBlob": "6788d0c6358cc7294cf7be58beb90371af41af5f",
+        "lockSha256": "0227cfa0fe24b0ada0e6b11790bbdf8ecca2c52b42b1cafb86bf8766a0680049",
+        "changes": [
+          {
+            "package": "node_modules/source-map-js",
+            "from": "1.2.1",
+            "to": "1.3.0"
+          },
+          {
+            "package": "node_modules/cross-spawn",
+            "from": "7.0.6",
+            "to": "7.1.2"
+          }
+        ],
+        "candidateAudit": {
+          "appAll": 18,
+          "appProduction": 0,
+          "critical": 0
+        },
+        "candidateInstall": "npm ci --ignore-scripts passed",
+        "postMergeAudit": {
+          "run": 47510008482,
+          "job": 145642881694,
+          "appAll": 18,
+          "appProduction": 0,
+          "appCritical": 0,
+          "evenhubAll": 5,
+          "evenhubProduction": 0,
+          "statsAll": 0
+        },
+        "postMergeHost": {
+          "run": 47510008466,
+          "job": 145642881670,
+          "conclusion": "success"
+        }
+      }
+    },
+    {
+      "id": "F016",
+      "title": "Cross-repository compatibility using fresh Kotlin recordings and transport packets",
+      "depends": [
+        "F002"
+      ],
+      "status": "verified",
+      "peerRevision": "be4fb8fe0623d082ba9934675fa2d3b13cdc6fb8",
+      "evidence": {
+        "lab": {
+          "run": 47505476133,
+          "revision": "be4fb8fe0623d082ba9934675fa2d3b13cdc6fb8",
+          "peerRevision": "34ee941f75a55dfdde31b78dd58006f7e6de177a",
+          "passed": 5,
+          "failed": 0,
+          "skipped": 1,
+          "scope": "committed recordings and constants; fresh wire vectors skipped"
+        },
+        "fresh": {
+          "run": 47505575193,
+          "job": 145628962982,
+          "revision": "651db0e13239c04e5e3e8606ef9a3164b395a203",
+          "peerRevision": "be4fb8fe0623d082ba9934675fa2d3b13cdc6fb8",
+          "passed": 6,
+          "failed": 0,
+          "skipped": 0,
+          "wireVectors": 8
+        },
+        "run": 47511830466,
+        "job": 145648636456,
+        "revision": "5f5979aa349dda1e0c48deb0c5ffbe846efa6e33",
+        "labRevision": "a18f8071312f5e64bd80dee2834f29fb0e53321e",
+        "passed": 14,
+        "failed": 0,
+        "skipped": 0,
+        "scope": "fresh Kotlin recordings/wire and independent lab model comparison; not live GATT/firmware bridge"
+      }
+    }
+  ],
+  "notes": "iOS move to macos-26/Xcode 26.4.1 (SDK 26.4), keep deployment target and Apple Intelligence. Correct TypeScript reduce inference, cluster-safe wrapping. Two-phone remote emulator deferred until core development complete."
+}

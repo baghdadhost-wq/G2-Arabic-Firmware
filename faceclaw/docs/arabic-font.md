@@ -1,0 +1,6 @@
+# Offline Arabic font
+The original bundled TTF/BDF files lack Arabic presentation forms according to actual audit run 47510529939 (artifact 15928877133). Amiri Regular is offered as an additional optional preinstalled font; the default UI font and user's existing selections are unchanged.
+
+Build inputs: Google Fonts repository commit 39d11bc313031c9f68e21a297ce5e4a15cc5365e, ofl/amiri/Amiri-Regular.ttf (431116 bytes, Git blob 14dfa0d6c80db50460d23daa306a7ac92e74676f) and OFL.txt (4389 bytes, Git blob a6051797e5f1910347b586dc06d4c1130f00da28). Copyright 2010-2022 The Amiri Project Authors; SIL Open Font License 1.1. No modification of the font or license.
+
+Run npm run fonts:arabic once before preparing/building a local Android or iOS app; it verifies exact immutable assets and does not download during app runtime. CI fetches and validates the Arabic coverage and IPA inclusion. Generated assets are intentionally gitignored, not copied into simulator or firmware. Offline runtime does not require Google Fonts access. The static cmap gate does not prove native rendering quality, ligature positioning, mark placement or physical readability. Actual app build and physical selection require testing.

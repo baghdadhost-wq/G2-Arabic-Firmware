@@ -1,0 +1,119 @@
+name: Extended iOS qualification
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'app/**'
+      - 'native/**'
+      - 'tests/**'
+      - 'scripts/**'
+      - 'App_Resources/**'
+      - 'package*.json'
+      - '.github/workflows/extended-ios.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  ios:
+    runs-on: macos-26
+    timeout-minutes: 60
+    env:
+      IOS_BUNDLE_ID: com.faceclaw.extended
+      FACECLAW_EMBED_WATCH: '0'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: native/ssh/go.mod
+          cache-dependency-path: native/ssh/go.sum
+      - name: Ensure CocoaPods is available
+        run: |
+          if ! command -v pod >/dev/null 2>&1; then brew install cocoapods; fi
+      - name: Select Xcode 26.4.1 with iOS 26.4 SDK
+        shell: bash
+        run: |
+          set -euo pipefail
+          developer=/Applications/Xcode_26.4.1.app/Contents/Developer
+          test -d "$developer"
+          sudo xcode-select --switch "$developer"
+          xcodebuild -version
+          sdk="$(xcrun --sdk iphoneos --show-sdk-version)"
+          [[ "$sdk" == 26.4* ]]
+          echo "DEVELOPER_DIR=$developer" >> "$GITHUB_ENV"
+      - name: Toolchain inventory
+        run: |
+          uname -m
+          xcodebuild -version
+          xcodebuild -showsdks
+          java -version
+          node --version
+          go version
+          pod --version
+      - name: Install pinned application dependencies
+        run: npm ci
+      - name: Fetch and verify licensed offline Arabic font
+        run: |
+          node scripts/fetch-arabic-font.cjs
+          python3 scripts/arabic-font-coverage.py --output "$RUNNER_TEMP/arabic-font-coverage.json" --require-arabic-font
+      - name: Run host regression
+        run: npm test
+      - name: Build Kotlin iOS framework
+        run: npm run native:ios
+      - name: Validate exported native snapshot API
+        run: |
+          python3 scripts/test-extended-ios-header.py
+          header="$(find -L native/kotlin/plugin/platforms/ios/FaceclawKit.xcframework -path '*/Headers/FaceclawKit.h' -print -quit)"
+          test -n "$header"
+          python3 scripts/check-extended-ios-header.py "$header"
+      - name: Prepare NativeScript project
+        run: npm exec --yes --package=nativescript@9.0.0 -- ns prepare ios
+      - name: Verify SVGKit deployment target
+        run: |
+          ruby -rxcodeproj -e 'p = Xcodeproj::Project.open("platforms/ios/Pods/Pods.xcodeproj"); t = p.targets.find { |x| x.name == "SVGKit" }; abort "SVGKit missing" unless t; abort "SVGKit target mismatch" unless t.build_configurations.all? { |c| c.build_settings["IPHONEOS_DEPLOYMENT_TARGET"] == "15.1" }; puts "SVGKit deployment target 15.1 verified"'
+      - name: Build unsigned device app
+        shell: bash
+        run: |
+          set -euo pipefail
+          project="$(find platforms/ios -maxdepth 1 -name '*.xcodeproj' -print -quit)"
+          test -n "$project"
+          workspace="$(find platforms/ios -maxdepth 1 -name '*.xcworkspace' -print -quit)"
+          scheme="$(basename "$project" .xcodeproj)"
+          args=(-project "$project")
+          if [[ -n "$workspace" ]]; then args=(-workspace "$workspace"); fi
+          xcodebuild "${args[@]}" -scheme "$scheme" -configuration Debug -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath "$RUNNER_TEMP/extended-derived" CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build
+      - name: Package and validate unsigned IPA
+        shell: bash
+        run: |
+          set -euo pipefail
+          app="$(find "$RUNNER_TEMP/extended-derived/Build/Products/Debug-iphoneos" -maxdepth 1 -name '*.app' -print -quit)"
+          test -n "$app"
+          executable="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$app/Info.plist")"
+          test -f "$app/$executable"
+          font="$(find "$app" -name Amiri-Regular.ttf -type f -print -quit)"
+          license="$(find "$app" -name OFL-Amiri.txt -type f -print -quit)"
+          test -n "$font" && test -n "$license"
+          cmp "$font" app/fonts/ttf/Amiri-Regular.ttf
+          cmp "$license" app/fonts/ttf/OFL-Amiri.txt
+          file "$app/$executable"
+          mkdir -p "$RUNNER_TEMP/ipa/Payload" dist
+          ditto "$app" "$RUNNER_TEMP/ipa/Payload/$(basename "$app")"
+          /usr/bin/ditto -c -k --keepParent "$RUNNER_TEMP/ipa/Payload" dist/Faceclaw-Extended-unsigned.ipa
+          unzip -t dist/Faceclaw-Extended-unsigned.ipa
+          shasum -a 256 dist/Faceclaw-Extended-unsigned.ipa
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Faceclaw-Extended-unsigned-ipa
+          path: dist/Faceclaw-Extended-unsigned.ipa
+          if-no-files-found: error
+          retention-days: 7
+      - name: Run native iOS simulator tests and device compilation
+        run: npm run test:kotlin:ios

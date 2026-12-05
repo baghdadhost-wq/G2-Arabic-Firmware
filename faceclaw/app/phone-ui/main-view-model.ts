@@ -1,0 +1,1247 @@
+import { RemoteControlsViewModel } from './remote-controls-view-model';
+import { KeyboardInputViewModel } from './keyboard-input-view-model';
+import { BleBandwidthMeter } from "./ble-bandwidth-meter";
+import {
+  Application,
+  Dialogs,
+  Frame,
+  ImageSource,
+  Screen,
+  SwipeDirection,
+  type GestureEventData,
+  type TextField,
+  type SwipeGestureEventData,
+  type TouchGestureEventData,
+  type View,
+} from "@nativescript/core";
+import { dashboardController, type MirrorTouchKind } from "../g2/dashboard-controller";
+import {
+  mirrorTouchSetting,
+  onAnySettingChanged,
+  showBleBandwidthSetting,
+} from "../ui/dashboard-settings";
+import { sampleBleTraffic } from "../native/ble-traffic";
+import { isValidMacAddress, loadDeviceAddresses } from "../g2/device-addresses";
+import { isAutoReconnectSuppressed, resumeAutoReconnect } from "../g2/reconnect-policy";
+import { isPreviewOnlyMode } from "./onboarding-state";
+import { formatErrorMessage } from "../util/format-error";
+import { screenHeight, screenWidth } from "../ui/shell/geometry";
+
+/** The paired glasses' screen aspect (4:3 on the G2, 27:11 on the RayNeo iO). */
+function lensAspectRatio(): number {
+  return screenWidth() / screenHeight();
+}
+
+type LayoutOrientation = "portrait" | "landscape";
+
+export class MainViewModel extends RemoteControlsViewModel {
+  private _status = "Disconnected.";
+  private _displayPreview: ImageSource | null = null;
+  private _displayPreviewMessage = "";
+  private _layoutOrientation: LayoutOrientation = this.readLayoutOrientation();
+  private _landscapePreviewWidth = 0;
+  private _landscapePreviewHeight = 0;
+  private _controlsContentHeight = 250;
+  private _activeTextSettingId: string | null = null;
+  private _activeTextEditorTitle = "";
+  private _activeTextSettingTitle = "";
+  private _activeTextSettingValue = "";
+  private _activeTextSettingInputKind: "text" | "email" | "password" = "text";
+  private _secondaryTextSettingId: string | null = null;
+  private _secondaryTextSettingTitle = "";
+  private _secondaryTextSettingValue = "";
+  private _secondaryTextSettingInputKind: "text" | "email" | "password" = "text";
+  private _activeTextEditorToggleLabel = "";
+  private _activeTextEditorToggleValue = false;
+  private _activeTextEditorToggleVisible = false;
+  private _keyboardInputActive = false;
+  private _evenAppConflictMessage = "";
+  private _evenAppConflictWarningVisible = false;
+  private _firmwareWarningMessage = "";
+  private _firmwareWarningVisible = false;
+  private _screenRecordingActive = false;
+  private _batteryOptimizationWarningVisible = false;
+  private _fontsMissingWarningVisible = false;
+  private _alarmReliabilityMessage = "";
+  private _warningsModalVisible = false;
+  private _previewMode = false;
+  private _phase: "disconnected" | "connecting" | "connected" | "charging" | "disconnecting" = "disconnected";
+
+  // A new view model is built on every navigation to the main page; these
+  // module-level subscriptions must die with it (see dispose) or each
+  // round-trip to another page leaks a listener that pins the dead model.
+  private readonly unsubscribers: Array<() => void> = [];
+
+  constructor() {
+    super();
+    this.showEvenHubPhoneUi = (windowId) => dashboardController.showEvenHubPhoneUi(windowId);
+    this.attach();
+  }
+
+  /**
+   * Subscribe to the controller and settings. Idempotent; the page calls it
+   * again from `loaded` because an app suspend fires unloaded/loaded (which
+   * dispose the model) without a navigation building a fresh one. Subscribing
+   * delivers the current snapshot, so a re-attached model catches up.
+   */
+  attach(): void {
+    if (this.unsubscribers.length > 0) return;
+    this.unsubscribers.push(dashboardController.subscribe((snapshot) => {
+      this.status = snapshot.status;
+      this.previewMode = snapshot.previewMode;
+      this.displayPreview = snapshot.displayPreview;
+      this.displayPreviewMessage = snapshot.displayPreviewMessage;
+      this.phase = snapshot.phase;
+      this.activeTextSettingId = snapshot.activeTextSettingId;
+      this.activeTextEditorTitle = snapshot.activeTextEditorTitle;
+      this.activeTextSettingTitle = snapshot.activeTextSettingTitle;
+      this.activeTextSettingValue = snapshot.activeTextSettingValue;
+      this.activeTextSettingInputKind = snapshot.activeTextSettingInputKind;
+      this.secondaryTextSettingId = snapshot.secondaryTextSettingId;
+      this.secondaryTextSettingTitle = snapshot.secondaryTextSettingTitle;
+      this.secondaryTextSettingValue = snapshot.secondaryTextSettingValue;
+      this.secondaryTextSettingInputKind = snapshot.secondaryTextSettingInputKind;
+      this.activeTextEditorToggleLabel = snapshot.activeTextEditorToggleLabel;
+      this.activeTextEditorToggleValue = snapshot.activeTextEditorToggleValue;
+      this.activeTextEditorToggleVisible = snapshot.activeTextEditorToggleVisible;
+      // Session before active: the panel is filled in when it appears.
+      this.keyboardInputModel.setSession(dashboardController.keyboardInputSession);
+      this.keyboardInputActive = snapshot.keyboardInputActive;
+      this.evenAppConflictMessage = snapshot.evenAppConflictMessage;
+      this.evenAppConflictWarningVisible = snapshot.evenAppConflictWarningVisible;
+      this.firmwareWarningMessage = snapshot.firmwareWarningMessage;
+      this.firmwareWarningVisible = snapshot.firmwareWarningVisible;
+      this.screenRecordingActive = snapshot.screenRecordingActive;
+      this.batteryOptimizationWarningVisible = snapshot.batteryOptimizationWarningVisible;
+      this.fontsMissingWarningVisible = snapshot.fontsMissingWarningVisible;
+      this.alarmReliabilityMessage = snapshot.alarmReliabilityMessage;
+      this.evenHubPhoneUi = snapshot.evenHubPhoneUi;
+      this.refreshPadFocusLine();
+    }));
+    // The input style can change from the glasses' Settings app too, and the
+    // subscription delivers no snapshot of its own: catch up on a re-attach.
+    this.refreshInputStyle();
+    this.unsubscribers.push(onAnySettingChanged(() => {
+      this.refreshInputStyle();
+      this.syncBleBandwidthPolling();
+    }));
+    this.syncBleBandwidthPolling();
+    this.unsubscribers.push(() => this.stopBleBandwidthPolling());
+  }
+
+  /** Detach from the controller and settings; the page calls this when it lets go of the model. */
+  dispose(): void {
+    for (const unsubscribe of this.unsubscribers.splice(0)) {
+      unsubscribe();
+    }
+  }
+
+  get status(): string {
+    return this._status;
+  }
+
+  set status(value: string) {
+    if (this._status !== value) {
+      this._status = value;
+      this.notifyPropertyChange("status", value);
+      this.notifyPropertyChange("connectionStatusLabel", this.connectionStatusLabel);
+    }
+  }
+
+  /**
+   * Short connection indicator for the action bar. The full status string
+   * (which can be a sentence, e.g. a failure reason) stays available by
+   * tapping the indicator.
+   */
+  get connectionStatusLabel(): string {
+    switch (this._phase) {
+      case "connected":
+        return "Connected";
+      case "charging":
+        return "Charging";
+      case "disconnecting":
+        return "Disconnecting";
+      case "connecting":
+        // The transport reports retry loops as "Reconnecting..." with the
+        // phase still "connecting"; keep that distinction visible.
+        return this._status.startsWith("Reconnecting") ? "Reconnecting" : "Connecting";
+      default:
+        if (this._status.startsWith("Failed")) return "Failed";
+        // The headless preview display is live; "Disconnected" would suggest
+        // the interactive mirror below it is broken.
+        return this._previewMode ? "Preview" : "Disconnected";
+    }
+  }
+
+  get previewMode(): boolean {
+    return this._previewMode;
+  }
+
+  set previewMode(value: boolean) {
+    if (this._previewMode !== value) {
+      this._previewMode = value;
+      this.notifyPropertyChange("previewMode", value);
+      this.notifyPropertyChange("connectionStatusLabel", this.connectionStatusLabel);
+    }
+  }
+
+  onConnectionStatusTap(): void {
+    void Dialogs.alert({ title: "Connection status", message: this._status, okButtonText: "OK" });
+  }
+
+  get displayPreview(): ImageSource | null {
+    return this._displayPreview;
+  }
+
+  set displayPreview(value: ImageSource | null) {
+    if (this._displayPreview !== value) {
+      this._displayPreview = value;
+      this.notifyPropertyChange("displayPreview", value);
+      this.notifyPropertyChange("hasDisplayPreview", this.hasDisplayPreview);
+      this.notifyPropertyChange("displayPreviewVisibility", this.displayPreviewVisibility);
+    }
+  }
+
+  get displayPreviewMessage(): string {
+    return this._displayPreviewMessage;
+  }
+
+  set displayPreviewMessage(value: string) {
+    if (this._displayPreviewMessage !== value) {
+      this._displayPreviewMessage = value;
+      this.notifyPropertyChange("displayPreviewMessage", value);
+      this.notifyPropertyChange("displayPreviewMessageVisibility", this.displayPreviewMessageVisibility);
+      this.notifyPropertyChange("displayPreviewVisibility", this.displayPreviewVisibility);
+    }
+  }
+
+  get hasDisplayPreview(): boolean {
+    return this._displayPreview !== null;
+  }
+
+  /**
+   * The preview and its stand-in message are mutually exclusive and occupy the
+   * same box, so the form doesn't reflow when one replaces the other.
+   */
+  get displayPreviewVisibility(): "visible" | "collapse" {
+    return this.hasDisplayPreview && !this._displayPreviewMessage ? "visible" : "collapse";
+  }
+
+  get displayPreviewMessageVisibility(): "visible" | "collapse" {
+    return this._displayPreviewMessage ? "visible" : "collapse";
+  }
+
+  get displayPreviewHeight(): number {
+    return Screen.mainScreen.widthDIPs / lensAspectRatio();
+  }
+
+  get landscapeDisplayPreviewWidth(): number {
+    return this._landscapePreviewWidth;
+  }
+
+  get landscapeDisplayPreviewHeight(): number {
+    return this._landscapePreviewHeight;
+  }
+
+  onLandscapePreviewLayoutChanged(args: { object: View }): void {
+    // Measure the actual content cell: excludes the action bar, system bars,
+    // and controls, and updates for rotation, split-screen, and the keyboard.
+    const { width, height } = args.object.getActualSize();
+    if (width <= 0 || height <= 0) return;
+    const previewHeight = Math.min(height, width / lensAspectRatio());
+    const previewWidth = previewHeight * lensAspectRatio();
+    if (previewWidth === this._landscapePreviewWidth && previewHeight === this._landscapePreviewHeight) return;
+    this._landscapePreviewWidth = previewWidth;
+    this._landscapePreviewHeight = previewHeight;
+    this.notifyPropertyChange("landscapeDisplayPreviewWidth", previewWidth);
+    this.notifyPropertyChange("landscapeDisplayPreviewHeight", previewHeight);
+  }
+
+  /** Near-full-width on phones, capped on tablets (the 32 clears the 16 margins). */
+  get warningsModalWidth(): number {
+    return Math.min(Screen.mainScreen.widthDIPs - 32, 480);
+  }
+
+  /**
+   * The simulated watch face (and the Back/Menu row under it) is capped at a
+   * 1.5:1 face aspect; on narrow phones the available width governs instead.
+   */
+  get watchFaceWidth(): number {
+    // Must match .touchpad height in app.css.
+    const faceHeight = 230;
+    const available =
+      this._layoutOrientation === "landscape"
+        ? 345 // Matches the unpadded landscape controls column in main-page.xml.
+        : Screen.mainScreen.widthDIPs - 56; // p-20 padding + controls margins
+    return Math.min(available, Math.round(faceHeight * 1.5));
+  }
+
+  get watchFaceHeight(): number {
+    return Math.min(230, Math.max(0, this._controlsContentHeight - 2));
+  }
+
+  get ringTouchpadHeight(): number {
+    return Math.min(250, Math.max(0, this._controlsContentHeight - 2));
+  }
+
+  onControlsContentLayoutChanged(args: { object: View }): void {
+    const { height } = args.object.getActualSize();
+    if (height <= 0 || height === this._controlsContentHeight) return;
+    this._controlsContentHeight = height;
+    this.notifyPropertyChange("watchFaceHeight", this.watchFaceHeight);
+    this.notifyPropertyChange("ringTouchpadHeight", this.ringTouchpadHeight);
+  }
+
+  get portraitLayoutVisibility(): "visible" | "collapse" {
+    return this._layoutOrientation === "portrait" ? "visible" : "collapse";
+  }
+
+  get landscapeLayoutVisibility(): "visible" | "collapse" {
+    return this._layoutOrientation === "landscape" ? "visible" : "collapse";
+  }
+
+  refreshLayoutMetrics(): void {
+    const nextOrientation = this.readLayoutOrientation();
+    if (this._layoutOrientation !== nextOrientation) {
+      this._layoutOrientation = nextOrientation;
+      this.notifyPropertyChange("portraitLayoutVisibility", this.portraitLayoutVisibility);
+      this.notifyPropertyChange("landscapeLayoutVisibility", this.landscapeLayoutVisibility);
+    }
+    this.notifyPropertyChange("displayPreviewHeight", this.displayPreviewHeight);
+    this.notifyPropertyChange("landscapeDisplayPreviewWidth", this.landscapeDisplayPreviewWidth);
+    this.notifyPropertyChange("landscapeDisplayPreviewHeight", this.landscapeDisplayPreviewHeight);
+    this.notifyPropertyChange("warningsModalWidth", this.warningsModalWidth);
+    this.notifyPropertyChange("watchFaceWidth", this.watchFaceWidth);
+  }
+
+  get activeTextSettingId(): string | null {
+    return this._activeTextSettingId;
+  }
+
+  set activeTextSettingId(value: string | null) {
+    if (this._activeTextSettingId !== value) {
+      this._activeTextSettingId = value;
+      this.notifyPropertyChange("activeTextSettingId", value);
+      this.notifyPropertyChange("textSettingEditorVisibility", this.textSettingEditorVisibility);
+      this.notifyPropertyChange("isTextSettingEditorActive", this.isTextSettingEditorActive);
+      // Keyboard-input mode: the controls make way for the editor.
+      this.notifyPropertyChange("controlsVisibility", this.controlsVisibility);
+    }
+  }
+
+  get activeTextSettingTitle(): string {
+    return this._activeTextSettingTitle;
+  }
+
+  get activeTextEditorTitle(): string {
+    return this._activeTextEditorTitle;
+  }
+
+  set activeTextEditorTitle(value: string) {
+    if (this._activeTextEditorTitle !== value) {
+      this._activeTextEditorTitle = value;
+      this.notifyPropertyChange("activeTextEditorTitle", value);
+    }
+  }
+
+  set activeTextSettingTitle(value: string) {
+    if (this._activeTextSettingTitle !== value) {
+      this._activeTextSettingTitle = value;
+      this.notifyPropertyChange("activeTextSettingTitle", value);
+    }
+  }
+
+  get activeTextSettingValue(): string {
+    return this._activeTextSettingValue;
+  }
+
+  set activeTextSettingValue(value: string) {
+    if (this._activeTextSettingValue !== value) {
+      this._activeTextSettingValue = value;
+      this.notifyPropertyChange("activeTextSettingValue", value);
+    }
+  }
+
+  get activeTextSettingInputKind(): "text" | "email" | "password" {
+    return this._activeTextSettingInputKind;
+  }
+
+  set activeTextSettingInputKind(value: "text" | "email" | "password") {
+    if (this._activeTextSettingInputKind !== value) {
+      this._activeTextSettingInputKind = value;
+      this.notifyPropertyChange("activeTextSettingKeyboardType", this.activeTextSettingKeyboardType);
+      this.notifyPropertyChange("activeTextSettingSecure", this.activeTextSettingSecure);
+    }
+  }
+
+  get activeTextSettingKeyboardType(): "email" | "text" {
+    return this._activeTextSettingInputKind === "email" ? "email" : "text";
+  }
+
+  get activeTextSettingSecure(): boolean {
+    return this._activeTextSettingInputKind === "password";
+  }
+
+  get secondaryTextSettingId(): string | null {
+    return this._secondaryTextSettingId;
+  }
+
+  set secondaryTextSettingId(value: string | null) {
+    if (this._secondaryTextSettingId !== value) {
+      this._secondaryTextSettingId = value;
+      this.notifyPropertyChange("secondaryTextSettingId", value);
+      this.notifyPropertyChange("secondaryTextSettingVisibility", this.secondaryTextSettingVisibility);
+      this.notifyPropertyChange("hasSecondaryTextSetting", this.hasSecondaryTextSetting);
+      this.notifyPropertyChange("primaryTextSettingReturnKeyType", this.primaryTextSettingReturnKeyType);
+    }
+  }
+
+  get secondaryTextSettingTitle(): string {
+    return this._secondaryTextSettingTitle;
+  }
+
+  set secondaryTextSettingTitle(value: string) {
+    if (this._secondaryTextSettingTitle !== value) {
+      this._secondaryTextSettingTitle = value;
+      this.notifyPropertyChange("secondaryTextSettingTitle", value);
+    }
+  }
+
+  get secondaryTextSettingValue(): string {
+    return this._secondaryTextSettingValue;
+  }
+
+  set secondaryTextSettingValue(value: string) {
+    if (this._secondaryTextSettingValue !== value) {
+      this._secondaryTextSettingValue = value;
+      this.notifyPropertyChange("secondaryTextSettingValue", value);
+    }
+  }
+
+  get secondaryTextSettingInputKind(): "text" | "email" | "password" {
+    return this._secondaryTextSettingInputKind;
+  }
+
+  set secondaryTextSettingInputKind(value: "text" | "email" | "password") {
+    if (this._secondaryTextSettingInputKind !== value) {
+      this._secondaryTextSettingInputKind = value;
+      this.notifyPropertyChange("secondaryTextSettingKeyboardType", this.secondaryTextSettingKeyboardType);
+      this.notifyPropertyChange("secondaryTextSettingSecure", this.secondaryTextSettingSecure);
+    }
+  }
+
+  get secondaryTextSettingKeyboardType(): "email" | "text" {
+    return this._secondaryTextSettingInputKind === "email" ? "email" : "text";
+  }
+
+  get secondaryTextSettingSecure(): boolean {
+    return this._secondaryTextSettingInputKind === "password";
+  }
+
+  get hasSecondaryTextSetting(): boolean {
+    return this._secondaryTextSettingId !== null;
+  }
+
+  get secondaryTextSettingVisibility(): "visible" | "collapse" {
+    return this.hasSecondaryTextSetting ? "visible" : "collapse";
+  }
+
+  get primaryTextSettingReturnKeyType(): "next" | "done" {
+    return this.hasSecondaryTextSetting ? "next" : "done";
+  }
+
+  get activeTextEditorToggleLabel(): string {
+    return this._activeTextEditorToggleLabel;
+  }
+
+  set activeTextEditorToggleLabel(value: string) {
+    if (this._activeTextEditorToggleLabel !== value) {
+      this._activeTextEditorToggleLabel = value;
+      this.notifyPropertyChange("activeTextEditorToggleLabel", value);
+    }
+  }
+
+  get activeTextEditorToggleValue(): boolean {
+    return this._activeTextEditorToggleValue;
+  }
+
+  set activeTextEditorToggleValue(value: boolean) {
+    if (this._activeTextEditorToggleValue !== value) {
+      this._activeTextEditorToggleValue = value;
+      this.notifyPropertyChange("activeTextEditorToggleValue", value);
+    }
+  }
+
+  get activeTextEditorToggleVisible(): boolean {
+    return this._activeTextEditorToggleVisible;
+  }
+
+  set activeTextEditorToggleVisible(value: boolean) {
+    if (this._activeTextEditorToggleVisible !== value) {
+      this._activeTextEditorToggleVisible = value;
+      this.notifyPropertyChange("activeTextEditorToggleVisibility", this.activeTextEditorToggleVisibility);
+    }
+  }
+
+  get activeTextEditorToggleVisibility(): "visible" | "collapse" {
+    return this._activeTextEditorToggleVisible ? "visible" : "collapse";
+  }
+
+  get isTextSettingEditorActive(): boolean {
+    return this._activeTextSettingId !== null;
+  }
+
+  get textSettingEditorVisibility(): "visible" | "collapse" {
+    return this.isTextSettingEditorActive ? "visible" : "collapse";
+  }
+
+  // ---- keyboard-input panel (the keyboard button under the mirror) ----
+  //
+  // The dialog lives on the glasses (ui/shell/keyboard-input.ts); the panel
+  // is the phone's end of it, bound to keyboardInputModel (shared with iOS).
+  // Its text is the panel's own state, never echoed back from the controller
+  // (see setActiveTextSettingValue for why); it is cleared whenever a dialog
+  // opens or closes.
+
+  readonly keyboardInputModel = new KeyboardInputViewModel();
+
+  get keyboardInputActive(): boolean {
+    return this._keyboardInputActive;
+  }
+
+  set keyboardInputActive(value: boolean) {
+    if (this._keyboardInputActive === value) return;
+    this._keyboardInputActive = value;
+    this.notifyPropertyChange("keyboardInputActive", value);
+    this.notifyPropertyChange("controlsVisibility", this.controlsVisibility);
+  }
+
+  onKeyboardTap(): void {
+    dashboardController.startKeyboardInput();
+  }
+
+  get evenAppConflictMessage(): string {
+    return this._evenAppConflictMessage;
+  }
+
+  set evenAppConflictMessage(value: string) {
+    if (this._evenAppConflictMessage !== value) {
+      this._evenAppConflictMessage = value;
+      this.notifyPropertyChange("evenAppConflictMessage", value);
+    }
+  }
+
+  get evenAppConflictWarningVisible(): boolean {
+    return this._evenAppConflictWarningVisible;
+  }
+
+  set evenAppConflictWarningVisible(value: boolean) {
+    if (this._evenAppConflictWarningVisible !== value) {
+      this._evenAppConflictWarningVisible = value;
+      this.notifyPropertyChange("evenAppConflictWarningVisible", value);
+      this.notifyPropertyChange("evenAppConflictWarningVisibility", this.evenAppConflictWarningVisibility);
+      this.refreshWarningIndicator();
+    }
+  }
+
+  get evenAppConflictWarningVisibility(): "visible" | "collapse" {
+    return this._evenAppConflictWarningVisible ? "visible" : "collapse";
+  }
+
+  get firmwareWarningMessage(): string {
+    return this._firmwareWarningMessage;
+  }
+
+  set firmwareWarningMessage(value: string) {
+    if (this._firmwareWarningMessage !== value) {
+      this._firmwareWarningMessage = value;
+      this.notifyPropertyChange("firmwareWarningMessage", value);
+    }
+  }
+
+  get firmwareWarningVisible(): boolean {
+    return this._firmwareWarningVisible;
+  }
+
+  set firmwareWarningVisible(value: boolean) {
+    if (this._firmwareWarningVisible !== value) {
+      this._firmwareWarningVisible = value;
+      this.notifyPropertyChange("firmwareWarningVisible", value);
+      this.notifyPropertyChange("firmwareWarningVisibility", this.firmwareWarningVisibility);
+      this.refreshWarningIndicator();
+    }
+  }
+
+  get firmwareWarningVisibility(): "visible" | "collapse" {
+    return this._firmwareWarningVisible ? "visible" : "collapse";
+  }
+
+  get screenRecordingActive(): boolean {
+    return this._screenRecordingActive;
+  }
+
+  set screenRecordingActive(value: boolean) {
+    if (this._screenRecordingActive !== value) {
+      this._screenRecordingActive = value;
+      this.notifyPropertyChange("screenRecordingActive", value);
+      this.notifyPropertyChange("stopRecordingButtonVisibility", this.stopRecordingButtonVisibility);
+    }
+  }
+
+  get stopRecordingButtonVisibility(): "visible" | "collapse" {
+    return this._screenRecordingActive ? "visible" : "collapse";
+  }
+
+  onTakeScreenshotTap(): void {
+    try {
+      dashboardController.saveScreenshot();
+    } catch (error) {
+      console.error("screenshot failed", error);
+    }
+  }
+
+  onRecordScreenTap(): void {
+    try {
+      dashboardController.startScreenRecording();
+    } catch (error) {
+      console.error("screen recording start failed", error);
+    }
+  }
+
+  onStopRecordingTap(): void {
+    try {
+      dashboardController.stopScreenRecording();
+    } catch (error) {
+      console.error("screen recording stop failed", error);
+    }
+  }
+
+  get batteryOptimizationWarningVisible(): boolean {
+    return this._batteryOptimizationWarningVisible;
+  }
+
+  set batteryOptimizationWarningVisible(value: boolean) {
+    if (this._batteryOptimizationWarningVisible !== value) {
+      this._batteryOptimizationWarningVisible = value;
+      this.notifyPropertyChange("batteryOptimizationWarningVisible", value);
+      this.notifyPropertyChange("batteryOptimizationWarningVisibility", this.batteryOptimizationWarningVisibility);
+      this.refreshWarningIndicator();
+    }
+  }
+
+  get batteryOptimizationWarningVisibility(): "visible" | "collapse" {
+    return this._batteryOptimizationWarningVisible ? "visible" : "collapse";
+  }
+
+  get fontsMissingWarningVisible(): boolean {
+    return this._fontsMissingWarningVisible;
+  }
+
+  set fontsMissingWarningVisible(value: boolean) {
+    if (this._fontsMissingWarningVisible !== value) {
+      this._fontsMissingWarningVisible = value;
+      this.notifyPropertyChange("fontsMissingWarningVisible", value);
+      this.notifyPropertyChange("fontsMissingWarningVisibility", this.fontsMissingWarningVisibility);
+      this.refreshWarningIndicator();
+    }
+  }
+
+  get fontsMissingWarningVisibility(): "visible" | "collapse" {
+    return this._fontsMissingWarningVisible ? "visible" : "collapse";
+  }
+
+  /**
+   * Jump back into the onboarding firmware check, whose missing-fonts path
+   * downloads the stock firmware and extracts the G2 fonts without reflashing.
+   * The check probes the glasses itself, so drop the main connection first;
+   * like pairing, this is a detour rather than a Disconnect, so lift the
+   * auto-reconnect suppression right away.
+   */
+  async onPrepareFontsTap(): Promise<void> {
+    await this.openFirmwareCheck();
+  }
+
+  async onCheckFirmwareTap(): Promise<void> {
+    await this.openFirmwareCheck();
+  }
+
+  private async openFirmwareCheck(): Promise<void> {
+    this.setWarningsModalVisible(false);
+    if (this.phase === "connected" || this.phase === "charging" || this.phase === "connecting") {
+      try {
+        await dashboardController.disconnect();
+      } catch {
+        // proceed anyway; the firmware check reports its own connection trouble
+      }
+      resumeAutoReconnect();
+    }
+    Frame.topmost()?.navigate({ moduleName: "phone-ui/onboarding-firmware-check-page" });
+  }
+
+  onAllowBackgroundUsageTap(): void {
+    this.setWarningsModalVisible(false);
+    dashboardController.requestBatteryOptimizationExemption();
+  }
+
+  get alarmReliabilityMessage(): string {
+    return this._alarmReliabilityMessage;
+  }
+
+  set alarmReliabilityMessage(value: string) {
+    if (this._alarmReliabilityMessage !== value) {
+      this._alarmReliabilityMessage = value;
+      this.notifyPropertyChange("alarmReliabilityMessage", value);
+      this.notifyPropertyChange("alarmReliabilityWarningVisibility", this.alarmReliabilityWarningVisibility);
+      this.refreshWarningIndicator();
+    }
+  }
+
+  get alarmReliabilityWarningVisibility(): "visible" | "collapse" {
+    return this._alarmReliabilityMessage ? "visible" : "collapse";
+  }
+
+  onFixAlarmReliabilityTap(): void {
+    this.setWarningsModalVisible(false);
+    dashboardController.openAlarmReliabilityFix();
+  }
+
+  // ---- the action bar's warning triangle and the modal behind it ----
+
+  get anyWarningVisible(): boolean {
+    return (
+      this._evenAppConflictWarningVisible ||
+      this._firmwareWarningVisible ||
+      this._batteryOptimizationWarningVisible ||
+      this._fontsMissingWarningVisible ||
+      this._alarmReliabilityMessage.length > 0
+    );
+  }
+
+  get warningIconVisibility(): "visible" | "collapse" {
+    return this.anyWarningVisible ? "visible" : "collapse";
+  }
+
+  get warningsModalVisibility(): "visible" | "collapse" {
+    return this._warningsModalVisible ? "visible" : "collapse";
+  }
+
+  onWarningIconTap(): void {
+    this.setWarningsModalVisible(true);
+  }
+
+  onWarningsModalCloseTap(): void {
+    this.setWarningsModalVisible(false);
+  }
+
+  private setWarningsModalVisible(value: boolean): void {
+    if (this._warningsModalVisible !== value) {
+      this._warningsModalVisible = value;
+      this.notifyPropertyChange("warningsModalVisibility", this.warningsModalVisibility);
+    }
+  }
+
+  private refreshWarningIndicator(): void {
+    this.notifyPropertyChange("warningIconVisibility", this.warningIconVisibility);
+    // Don't leave the modal open showing nothing once the last warning clears.
+    if (!this.anyWarningVisible) {
+      this.setWarningsModalVisible(false);
+    }
+  }
+
+  get phase(): "disconnected" | "connecting" | "connected" | "charging" | "disconnecting" {
+    return this._phase;
+  }
+
+  set phase(value: "disconnected" | "connecting" | "connected" | "charging" | "disconnecting") {
+    if (this._phase !== value) {
+      this._phase = value;
+      this.notifyPropertyChange("phase", value);
+      this.notifyPropertyChange("buttonLabel", this.buttonLabel);
+      this.notifyPropertyChange("canRun", this.canRun);
+      this.notifyPropertyChange("connectItemEnabled", this.connectItemEnabled);
+      this.notifyPropertyChange("connectionStatusLabel", this.connectionStatusLabel);
+    }
+  }
+
+  get buttonLabel(): string {
+    switch (this.phase) {
+      case "connecting":
+      case "connected":
+      case "charging":
+        return "Disconnect";
+      case "disconnecting":
+        return "Disconnecting...";
+      default:
+        return "Connect";
+    }
+  }
+
+  get canRun(): boolean {
+    return this.phase !== "connecting" && this.phase !== "disconnecting";
+  }
+
+  /**
+   * Unlike the other canRun-gated menu items, Connect/Disconnect stays live
+   * while connecting: Disconnect is the only way out of a reconnection-attempt
+   * loop short of force-stopping the app.
+   */
+  get connectItemEnabled(): boolean {
+    return this.phase !== "disconnecting";
+  }
+
+  async onTap(): Promise<void> {
+    if (!this.connectItemEnabled) return;
+
+    try {
+      if (this.phase === "disconnected") {
+        await dashboardController.connect();
+      } else {
+        await dashboardController.disconnect();
+      }
+    } catch (error) {
+      const message = this.formatError(error);
+      if (!this.status.startsWith("Failed:")) {
+        this.status = `Failed: ${message}`;
+      }
+    }
+  }
+
+  /**
+   * Try to connect automatically on reaching the main page. No-op if already
+   * connecting/connected, if the app is in the manual-disconnected state
+   * (the user picked Disconnect, the flash flow owns the glasses, or the
+   * firmware was found incompatible), or if no glasses are configured
+   * (e.g. preview-only users, who have nothing to connect to).
+   */
+  async autoConnect(): Promise<void> {
+    if (this.phase !== "disconnected") return;
+    // Preview-only users get the headless preview display instead of a
+    // connection; a no-op in every other state (including while suppressed:
+    // suppression is about not re-dialing glasses, and there are none).
+    await dashboardController.ensurePreviewDisplay();
+    if (isAutoReconnectSuppressed()) return;
+    const addresses = loadDeviceAddresses();
+    if (!isValidMacAddress(addresses.right) || !isValidMacAddress(addresses.left)) return;
+    try {
+      await dashboardController.connect();
+    } catch {
+      // The controller surfaces failures via status/log; nothing to add here.
+    }
+  }
+
+  onPermissionsTap(): void {
+    Frame.topmost()?.navigate({
+      moduleName: "phone-ui/permissions-page",
+      context: { onboarding: false },
+    });
+  }
+
+  /** Review saved caption sessions; works without a glasses connection. */
+  onConversationsTap(): void {
+    Frame.topmost()?.navigate("phone-ui/conversations-page");
+  }
+
+  /**
+   * Preview-only users have no glasses paired, so the Connect and Uninstall
+   * menu items have nothing to act on; hide them until pairing completes.
+   * The view model is rebuilt on every visit to the main page, so this picks
+   * up the mode change when pairing/flashing returns here.
+   */
+  get glassesMenuItemsVisibility(): "visible" | "collapse" {
+    return isPreviewOnlyMode() ? "collapse" : "visible";
+  }
+
+  /**
+   * Live scan that names each nearby pair by model, colour, and serial and
+   * checks both arms belong together. A connected arm stops advertising, so
+   * drop the current link first. disconnect() enters the manual-disconnected
+   * state; pairing is a detour, not a Disconnect, so lift the suppression
+   * right away — nothing dials the glasses until the main page's autoConnect
+   * runs again on the way back.
+   *
+   * In preview-only mode there are no glasses yet, so pairing is really the
+   * rest of onboarding: re-enter that chain at its "Disconnect Other Apps"
+   * step, which leads to the scan, the firmware check, and flashing. The
+   * chain's Back buttons pop history, so its first page returns here.
+   */
+  async onPairGlassesTap(): Promise<void> {
+    if (!this.canRun) return;
+    if (isPreviewOnlyMode()) {
+      Frame.topmost()?.navigate({ moduleName: "phone-ui/onboarding-unpair-page" });
+      return;
+    }
+    if (this.phase === "connected" || this.phase === "charging" || this.phase === "connecting") {
+      try {
+        await dashboardController.disconnect();
+      } catch {
+        // proceed anyway; the pairing page reports what it hears
+      }
+      resumeAutoReconnect();
+    }
+    Frame.topmost()?.navigate({ moduleName: "phone-ui/pairing-page", context: { onboarding: false } });
+  }
+
+  async onInstallFirmwareTap(): Promise<void> {
+    this.setWarningsModalVisible(false);
+    await this.openFlashPage("install");
+  }
+
+  async onUninstallFirmwareTap(): Promise<void> {
+    await this.openFlashPage("uninstall");
+  }
+
+  private async openFlashPage(mode: "install" | "uninstall"): Promise<void> {
+    // The flasher needs the glasses to itself, so drop the main connection first. That includes a session
+    // still retrying: an install brings arms back at the addresses it is dialling.
+    if (this.phase === "connected" || this.phase === "charging" || this.phase === "connecting") {
+      try {
+        await dashboardController.disconnect();
+      } catch {
+        // proceed anyway; the flash page surfaces any connection trouble
+      }
+    }
+    Frame.topmost()?.navigate({
+      moduleName: "phone-ui/onboarding-flash-page",
+      context: { mode, fromOnboarding: false },
+    });
+  }
+
+  onTextSettingTextChange(args: { value?: string; object?: { text?: string } }): void {
+    dashboardController.setActiveTextSettingValue(
+      args.object?.text ?? args.value ?? "",
+      this.activeTextSettingId ?? undefined,
+    );
+  }
+
+  onPrimaryTextSettingReturnPress(args: { object?: { text?: string; page?: { getViewById?: (id: string) => { focus?: () => void } | null } } }): void {
+    // Commit the field's actual text at done-time, in case the final
+    // keystroke's textChange hadn't landed yet.
+    const text = args?.object?.text;
+    if (typeof text === "string") {
+      dashboardController.setActiveTextSettingValue(text, this.activeTextSettingId ?? undefined);
+    }
+    if (this.hasSecondaryTextSetting) {
+      args.object?.page?.getViewById?.("secondarySettingsTextField")?.focus?.();
+      return;
+    }
+    dashboardController.finishActiveTextSettingEdit();
+  }
+
+  onSecondaryTextSettingTextChange(args: { value?: string; object?: { text?: string } }): void {
+    dashboardController.setActiveTextSettingValue(
+      args.object?.text ?? args.value ?? "",
+      this.secondaryTextSettingId ?? undefined,
+    );
+  }
+
+  onSecondaryTextSettingReturnPress(args: { object?: { text?: string } }): void {
+    const text = args?.object?.text;
+    if (typeof text === "string") {
+      dashboardController.setActiveTextSettingValue(text, this.secondaryTextSettingId ?? undefined);
+    }
+    dashboardController.finishActiveTextSettingEdit();
+  }
+
+  /** The editor's Submit button: the same as the done key on the last field. */
+  onTextSettingSubmitTap(args: { object?: View }): void {
+    // Commit both fields' actual text, in case a final keystroke's textChange
+    // hadn't landed yet (as the return-press handlers do).
+    const page = args?.object?.page;
+    const primaryText = page?.getViewById<TextField>("settingsTextField")?.text;
+    if (typeof primaryText === "string") {
+      dashboardController.setActiveTextSettingValue(primaryText, this.activeTextSettingId ?? undefined);
+    }
+    const secondaryText = page?.getViewById<TextField>("secondarySettingsTextField")?.text;
+    if (this.hasSecondaryTextSetting && typeof secondaryText === "string") {
+      dashboardController.setActiveTextSettingValue(secondaryText, this.secondaryTextSettingId ?? undefined);
+    }
+    dashboardController.finishActiveTextSettingEdit();
+  }
+
+  onTextSettingCancelTap(): void {
+    dashboardController.cancelActiveTextSettingEdit();
+  }
+
+  onTextSettingToggleChange(args: { value?: boolean; object?: { checked?: boolean } }): void {
+    dashboardController.setActiveTextEditorToggleValue(
+      args.object?.checked ?? args.value ?? false,
+    );
+  }
+
+  onOpenEvenAppSettingsTap(): void {
+    this.setWarningsModalVisible(false);
+    dashboardController.openEvenAppSettings();
+  }
+
+  // Tap-then-hold on the simulated pads: NativeScript reports doubleTap on
+  // the second finger-down and still runs the long-press recognizer on that
+  // same press, so the sequence arrives as doubleTap followed by longPress.
+  // Each pad therefore defers its double-click until the finger-up (the touch
+  // handler) and converts the deferred pair into the G2 tap-then-hold gesture
+  // when a longPress lands first.
+  //
+  // A hold is two events, like the hardware's: longPress sends the press
+  // (long-press-start, which the controller delivers as a plain long-press)
+  // and the finger-up sends the release, so a hold really holds (the
+  // Glanceboard stays up until the finger lifts). The firmware sends the
+  // same release after a tap-then-hold, so that pair gets one too.
+  //
+  // Every finger-down (the second tap of a pair included) first sends a
+  // ring-press, as the ring does before it knows what the touch will become.
+
+  private ringPadDoubleTapPending = false;
+  private ringPadHeld = false;
+
+  async onRingPadTap(): Promise<void> {
+    await dashboardController.injectSyntheticRingInput("click");
+  }
+
+  async onRingPadDoubleTap(): Promise<void> {
+    this.ringPadDoubleTapPending = true;
+  }
+
+  async onRingPadLongPress(): Promise<void> {
+    const kind = this.ringPadDoubleTapPending ? "short-then-long-press" : "long-press-start";
+    this.ringPadDoubleTapPending = false;
+    this.ringPadHeld = true;
+    await dashboardController.injectSyntheticRingInput(kind);
+  }
+
+  async onRingPadTouch(args: TouchGestureEventData): Promise<void> {
+    if (args.action === "down" && args.getPointerCount() === 1) {
+      await dashboardController.injectSyntheticRingInput("ring-press");
+      return;
+    }
+    if (args.action !== "up" && args.action !== "cancel") return;
+    const pending = this.ringPadDoubleTapPending;
+    this.ringPadDoubleTapPending = false;
+    if (this.ringPadHeld) {
+      this.ringPadHeld = false;
+      await dashboardController.injectSyntheticRingInput("long-press-release");
+      return;
+    }
+    if (args.action === "up" && pending) {
+      await dashboardController.injectSyntheticRingInput("double-click");
+    }
+  }
+
+  /** The ring pad only has a vertical axis, so left/right swipes are ignored. */
+  async onRingPadSwipe(args: SwipeGestureEventData): Promise<void> {
+    if (args.direction === SwipeDirection.up) {
+      await dashboardController.injectSyntheticRingInput("scroll-up");
+    } else if (args.direction === SwipeDirection.down) {
+      await dashboardController.injectSyntheticRingInput("scroll-down");
+    }
+  }
+
+  async onSyntheticMicTap(): Promise<void> {
+    await dashboardController.injectSyntheticRingInput("wakeword");
+  }
+
+  // ---- the phone's own controller: touchpad, d-pad, mirror touch ----
+  //
+  // Everything here is the watch scheme (origin "watch"): spatial swipes,
+  // tap = select, double-tap / two fingers = back, hold = menu. The ring pad
+  // above stays on the ring's own scheme.
+
+  private padTwoFingerDown = false;
+  // See the ring pad above: defers the double-click so a longPress can turn
+  // the pair into tap-then-hold, and pairs every hold with a release.
+  private padDoubleTapPending = false;
+  private padHeld = false;
+
+  /** Re-read what the watch pad shows; the shell doesn't announce a gesture moving the foreground. */
+  private refreshPadFocusLine(): void {
+    this.setPadStatus(dashboardController.glassesPadStatus());
+  }
+
+  async onPadTap(): Promise<void> {
+    if (this.padTwoFingerDown) return;
+    await dashboardController.injectSyntheticRingInput("click", "watch");
+    this.refreshPadFocusLine();
+  }
+
+  async onPadDoubleTap(): Promise<void> {
+    this.padDoubleTapPending = true;
+  }
+
+  async onPadLongPress(): Promise<void> {
+    if (this.padTwoFingerDown) return;
+    const kind = this.padDoubleTapPending ? "short-then-long-press" : "long-press-start";
+    this.padDoubleTapPending = false;
+    this.padHeld = true;
+    await dashboardController.injectSyntheticRingInput(kind, "watch");
+    this.refreshPadFocusLine();
+  }
+
+  async onPadSwipe(args: SwipeGestureEventData): Promise<void> {
+    await dashboardController.injectSyntheticRingInput(swipeKind(args.direction), "watch");
+    this.refreshPadFocusLine();
+  }
+
+  /**
+   * The first finger down sends a ring-press, as the watch pad does. Two
+   * fingers down and up without moving: back (the watch's two-finger tap).
+   */
+  async onPadTouch(args: TouchGestureEventData): Promise<void> {
+    const count = args.getPointerCount();
+    if (args.action === "down" || args.action === "move") {
+      if (count >= 2) this.padTwoFingerDown = true;
+      else if (args.action === "down") await dashboardController.injectSyntheticRingInput("ring-press", "watch");
+      return;
+    }
+    if (args.action === "up" || args.action === "cancel") {
+      const pendingDouble = this.padDoubleTapPending;
+      this.padDoubleTapPending = false;
+      if (this.padHeld) {
+        this.padHeld = false;
+        await dashboardController.injectSyntheticRingInput("long-press-release", "watch");
+        this.refreshPadFocusLine();
+        return;
+      }
+      const twoFinger = this.padTwoFingerDown;
+      if (twoFinger) {
+        // Let the single-tap recognizer's delayed tap see the flag first.
+        setTimeout(() => {
+          this.padTwoFingerDown = false;
+        }, 400);
+        if (args.action === "up") {
+          await dashboardController.injectSyntheticRingInput("double-click", "watch");
+          this.refreshPadFocusLine();
+        }
+      } else if (args.action === "up" && pendingDouble) {
+        await dashboardController.injectSyntheticRingInput("double-click", "watch");
+        this.refreshPadFocusLine();
+      }
+    }
+  }
+
+  // ---- touching the mirror itself ----
+
+  // Toggled from Settings > Phone display > Touch mirror; read per gesture,
+  // so no change notification is needed.
+  get mirrorTouchEnabled(): boolean {
+    return mirrorTouchSetting.get();
+  }
+
+  private mirrorFraction(args: GestureEventData & { getX?: () => number; getY?: () => number }): { nx: number; ny: number } | null {
+    const view = args.object as View | undefined;
+    const size = view?.getActualSize?.();
+    if (!view || !size || !size.width || !size.height || !args.getX || !args.getY) return null;
+    // NativeScript's gesture getX/getY are view-local DIPs (the view's own
+    // MotionEvent coordinates), so they divide straight into the view's size.
+    return { nx: args.getX() / size.width, ny: args.getY() / size.height };
+  }
+
+  private async mirrorGesture(kind: MirrorTouchKind, args: GestureEventData): Promise<void> {
+    if (!this.mirrorTouchEnabled) return;
+    const at = this.mirrorFraction(args) ?? { nx: 0.5, ny: 0.5 };
+    await dashboardController.handleMirrorTouch(kind, at.nx, at.ny);
+    this.refreshPadFocusLine();
+  }
+
+  onMirrorTap(args: GestureEventData): Promise<void> {
+    return this.mirrorGesture("tap", args);
+  }
+
+  onMirrorDoubleTap(args: GestureEventData): Promise<void> {
+    return this.mirrorGesture("double-tap", args);
+  }
+
+  onMirrorLongPress(args: GestureEventData): Promise<void> {
+    return this.mirrorGesture("long-press", args);
+  }
+
+  onMirrorSwipe(args: SwipeGestureEventData): Promise<void> {
+    return this.mirrorGesture(swipeKind(args.direction), args);
+  }
+
+  // ---- the controls area below the mirror ----
+  //
+  // The button bar and the touchpad (remote-controls.xml). The whole area
+  // collapses while a text setting is being edited or the keyboard dialog is
+  // up, so the editor gets the space instead.
+
+  get controlsVisibility(): "visible" | "collapse" {
+    return this.isTextSettingEditorActive || this._keyboardInputActive ? "collapse" : "visible";
+  }
+
+  // ---- BLE bandwidth indicator (Settings > Developer > Show BLE bandwidth usage) ----
+  //
+  // A running total of outbound BLE messages/bytes, overlaid at the bottom of
+  // the page. Polled from the Java-side counters while enabled.
+
+  private _bleBandwidthLabel = "";
+  private bleBandwidthTimer: ReturnType<typeof setInterval> | null = null;
+  // Recent counter samples, one per poll tick, for the windowed rates.
+  private readonly bleBandwidthMeter = new BleBandwidthMeter();
+
+  get bleBandwidthVisibility(): "visible" | "collapse" {
+    return showBleBandwidthSetting.get() ? "visible" : "collapse";
+  }
+
+  get bleBandwidthLabel(): string {
+    return this._bleBandwidthLabel;
+  }
+
+  /** Start or stop the poll to match the setting; safe to call repeatedly. */
+  private syncBleBandwidthPolling(): void {
+    const enabled = showBleBandwidthSetting.get();
+    if (enabled && this.bleBandwidthTimer === null) {
+      this.refreshBleBandwidth();
+      this.bleBandwidthTimer = setInterval(() => this.refreshBleBandwidth(), 1000);
+      this.notifyPropertyChange("bleBandwidthVisibility", this.bleBandwidthVisibility);
+    } else if (!enabled && this.bleBandwidthTimer !== null) {
+      this.stopBleBandwidthPolling();
+      this.notifyPropertyChange("bleBandwidthVisibility", this.bleBandwidthVisibility);
+    }
+  }
+
+  private stopBleBandwidthPolling(): void {
+    if (this.bleBandwidthTimer !== null) {
+      clearInterval(this.bleBandwidthTimer);
+      this.bleBandwidthTimer = null;
+    }
+    // Don't let a later re-enable compute a rate across the disabled gap.
+    this.bleBandwidthMeter.reset();
+  }
+
+  private refreshBleBandwidth(): void {
+    let label: string;
+    try {
+      label = this.bleBandwidthMeter.sample(sampleBleTraffic(), Date.now());
+    } catch (error) {
+      label = `BLE sent: ${this.formatError(error)}`;
+    }
+    if (label !== this._bleBandwidthLabel) {
+      this._bleBandwidthLabel = label;
+      this.notifyPropertyChange("bleBandwidthLabel", label);
+    }
+  }
+
+  private readLayoutOrientation(): LayoutOrientation {
+    const applicationOrientation = Application.orientation();
+    if (applicationOrientation === "landscape" || applicationOrientation === "portrait") {
+      return applicationOrientation;
+    }
+    return Screen.mainScreen.widthDIPs > Screen.mainScreen.heightDIPs ? "landscape" : "portrait";
+  }
+
+  private formatError(error: unknown): string {
+    return formatErrorMessage(error, 240);
+  }
+}
+
+/** NativeScript swipe direction -> the watch-scheme directional gesture. */
+function swipeKind(direction: SwipeDirection): "swipe-up" | "swipe-down" | "swipe-left" | "swipe-right" {
+  switch (direction) {
+    case SwipeDirection.up:
+      return "swipe-up";
+    case SwipeDirection.down:
+      return "swipe-down";
+    case SwipeDirection.left:
+      return "swipe-left";
+    default:
+      return "swipe-right";
+  }
+}

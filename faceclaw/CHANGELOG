@@ -1,0 +1,367 @@
+# Changelog
+
+## 0.9.2 - Future
+
+* Improve BLE bandwidth usage, animation framerates and screen-wake times
+* Added animations: Launcher folder opening, settings menu toggles, glanceboard lines
+* EvenHub apps: Persian/Farsi, Arabic and Hebrew text in installed fonts is drawn joined, right to left and right-aligned (needs a font with the Arabic Presentation Forms, such as Vazirmatn or Noto Sans Arabic)
+* Navigate: Fix "Couldn't get a GPS fix" unless another app had just used the phone's GPS. It now starts from the phone's Wi-Fi/cell position and keeps waiting for GPS instead of giving up after 10 seconds (Android)
+
+## 0.9.1 - 2026-11-21
+
+### Major Features
+
+* Add Bluetooth keyboard support (G2 only): pair a keyboard with the glasses in Settings > Keyboard, then use it to type in the Terminal app and navigate the UI
+* Add an SSH client to the Terminal app: attach to tmux sessions over SSH with no server-side setup (needs tmux 3.2+), or tunnel g2mirror over SSH instead of using a VPN
+
+### Minor Features
+
+* Custom keybindings for Bluetooth keyboards (Settings > Keyboard > Keybindings), which map a key or key combination to a gesture
+* Mouse buttons and scroll wheels on a Bluetooth keyboard/touchpad combo (such as the Rii K28) work as inputs, and can be bound like keys
+* Glanceboard: when shown by a head tilt, it stays up until you look back down, with a configurable timeout
+* Glanceboard: Add a head tilt angle setting (Android only)
+* Glanceboard: Settings are grouped into sections, and the music card can be left blank when nothing is playing
+* Add a Border option to Settings > Customization (all around, status line only, or none) when the app switcher is at the bottom or a popup; builtin apps use the space that the border would have taken
+* Transcribe: Add an option to capture 2 or 4 of the glasses' microphones separately (G2 only)
+* Transcribe and Translate: Save Recording is a toggle in the app menu rather than a setting (off by default), with a prominent indicator while recording; recordings are saved as Matroska audio (.mka)
+* Transcribe: Replay a saved recording by picking it in the Files app (Android only)
+* Calendar: Multi-day events that are still going are listed under today, with their span; the voice assistant is told when events end
+* Phone screen: Settings are a page rather than a tab, watch vs ring style input is a setting rather than a tab, and the button to open an EvenHub app's phone UI is with the other buttons rather than in the top bar
+* Android: EvenHub apps can open the system file picker
+* Expand the glasses' resource cache from 192kb to 320kb
+* Privacy policy describes the diagnostics that Google ML Kit collects on Android (used for translation and QR code scanning)
+* Mark 2.4.1.4 as a validated G2 target for flashing
+* iOS watch app: Fix bundling; add links to install to the settings page
+
+### Bug Fixes
+
+* iOS: Fix an issue where the app couldn't reconnect to a G2 arm that iOS already had a notifications (ANCS) connection open
+* iOS: Fix an issue that would prevent getting input events from the R1 ring
+* G1: Fix incorrectly rotated accelerometer readings, which broke EvenHub apps such as Level
+* Fix inconsistent appearance of the submenu-triangle option between Android and iOS
+
+## 0.9.0 - 2026-11-08
+
+### Major Features
+
+* Add support for the Even Realities G1
+* Add support for the Apple Watch
+
+### Minor Features
+* Show charging case battery for the G2
+* Terminals now default to opening in the same window rather than opening a new window
+* Better rendering of color emojis
+* Inrease the max timeout for glanceboard show-on-tap display
+* Fix some minor issues in the oboarding flow
+* Add option to auto-close notification popups after a delay
+
+### Bug Fixes
+
+* Fix an issue that would cause microphone permission check to fail if you swiped away the Android Activity
+* Fix an issue that broke the Nightscout widget on the status bar on iOS
+* Fix an issue were EvenHub app texet containers weren't indented correctly
+
+## 0.8.6 - 2026-11-01
+
+* Connect directly to the R1 ring rather than indirectly via the glasses
+* Add a Health app and glanceboard card for viewing R1 ring data
+* Add a distance unit option
+* Make BLE benchmark work on iOS
+* Ensure connection is re-set to 2M on reconnect
+* Android: Add support for embedded icons and custom layouts (enables messaging apps to show sender profile pictures in notifications)
+* Port the Developer app's resource-usage monitor and various test pages to iOS
+* iOS: Support Apple Intelligence as an on-device model for voice assistant/etc
+* iOS: Notifications are selectable via the task switcher
+* Android: Optionally sign in to Spotify's Web API for library browsing and other features
+* Add options for custom OpenAI-compatible agents for the voice assistant
+* Add integration option with Venice assistant
+* Mark stock firmware 2.4.0 as validated for installing custom firmware over
+
+
+## 0.8.5 - 2026-10-25
+
+### Features
+
+* Use Open-Meteo for weather in regions that the US National Weather Service doesn't cover
+* Android: Show pictures attached to notifications (such as Dexcom's glucose graph) in the notification view
+* Add an Apple Music integration on iOS
+* Add a Spotify integration on iOS by voice (needs your own Spotify developer client ID and Spotify Premium)
+* Add a Translate app
+
+### Bug fixes
+
+* Inverting Android notification-icons to indicate selectionis now gamma-correct
+* Android notification icons that are full-color pictures rather than shapes no longer show as blank blocks
+* Fix missing R1 ring battery indicator on iOS
+* Fix a bug on iOS that would cause corrupted installs of EvenHub apps
+* EvenHub apps can use the glasses microphone on iOS (such as Chess's voice moves, which said "Mic unavailable")
+* EvenHub apps on iOS should now be able to use the mic
+* Fix a bug that caused fade-in on wake to be shown at the wrong depth on iOS
+
+## 0.8.4 - 2026-10-17
+
+### Features
+
+* Bottom-bar app switcher switches two a multi-row layout when it runs out of space
+* T3 Code client: Add options (worktree, host, etc) when creating threads
+* Add configuration options to the glanceboard system card and music player
+* Glanceboard compass shows calibration-accuracy indicator
+* Status-bar widgets (nightscout, weather, timer) are selectable
+* Roam app: Add a date-picker for navigating to a daily page
+* Clear notification popups when they're dismissed on the phone, and avoid showing some notifications that are spurious
+* Add depth effects to some modals that didn't have them
+* Add EvenHub icon to the phone preview screen
+* Add Hermes integration
+* Add wake-into-last-app setting (changes the default focus after screen wake)
+* Nightscout: Add a missed-bolus detection feature
+
+### Bug fixes
+
+* iOS: Fix several bugs that would crash the app
+* EvenHub: Fix issues that would prevent logging in with the webview on another domain
+* EvenHub app localstorage is now partitioned by app
+* Phone preview is centered on the phone screen when apps are not maximized
+* Fix a bug where album art and track display could get out of sync if you advance twice quickly
+* Fix a bug where EvenHub searches with spaces in the search term would fail
+* Crashes in a webview renderer can no longer take down the rest of the app
+* Fix issues that would prevent sign-in to EvenHub apps that rely on cross-domain navigation
+* Fix a bunch of bugs in the Microphones prototype app
+
+## 0.8.3 - 2026-10-10
+
+* Fix several issues that would cause disconnection and disconnect-looping
+* Add a client for T3 Code
+* Optional usage statistics
+* Add an on-glasses Onboarding app, which prompts you to configure some things
+* iOS Notifications have an icon based on ANCS category
+* iOS voice input can use cloud transcription providers
+* Weather app is more graphical, and can appear on the status bar and glanceboard Glanceboard system card
+* Set up an iOS TestFlight (but it may take awhile before Apple approves it)
+
+## 0.8.2 - 2026-10-03
+
+### User Interface Customization
+
+* Customizable app switcher: put it on the left, right, bottom, or make it a popup
+* The status bar can be combined with the app switcher when it's on the bottom
+* The display depth is configurable when the app switcher is on the bottom
+* Add Dense style for battery indicators
+
+### Other Features and Fixes
+
+* Animations have configurable speed
+* Fix an issue where animations on the phone preview display stopped before finishing
+* Terminal app lists every configured host, including ones that are still connecting
+* Music app shows its library-browsing app picker on the front page when nothing is playing
+* Fix iOS failing to connect when an incompatible firmware version is installed
+* Mark stock firmware 2.3.2 as validated for installing custom firmware over
+
+## 0.8.1 - 2026-09-30
+
+### Assorted Features and Bug Fixes
+
+* Improve connection reliability
+* Add a video player, launched by picking a video file in the Files app
+* Fix some bugs impacting the Microphones app
+* Add config settings to disable animation categories
+* Reduce phone CPU usage
+* Putting on the glasses auto-wakes the screen
+* Add a button to the phone screen top bar to open EvenHub app phone UI
+* Glanceboard font can be configured separately from the main font 
+* Move Terminal and Navigate settings out of the Settings app and into their respective apps
+
+### EvenHub
+
+* EvenHub compatibility uses menu animations and is closer to style matched
+* EvenHub apps show an icon in the phone top bar to open their phone-side UI
+* Fix a crash on install of larger EvenHub apps
+* Fix line wrapping on EvenHub permissions dialog
+
+## 0.8.0 - 2026-09-26
+
+### Depth and Animation
+
+* A new display-list system for glasses-side drawing, unlocking z-effects and animation
+* Menus animate when changing selection and scrolling
+* Menus bounce at the ends, and show part of the next row when there is more below
+* The launcher and Files app icon grids animate sliding, scrolling and bouncing
+* Fade-in/out effects when turning the screen on/off
+* Custom auto-brightness control algorithm, with configurable min, max and curve
+* Depth effects for the window switcher, top bar, and modals
+* Glanceboard has configurable distance
+* Dimmed background behind the system context menu dithers rather than hiding minimum-brightness underlays
+
+### Other Features and Bugfixes
+
+* Add tokens and faceclaw-input script, which allows using a CLI utility as an input device for the glasses
+* Navigate app: Add map-without-destination mode
+* Nightscout app: Glanceboard widget still shows out-of-bounds values when out of space
+* EvenHub: Fix login form being stuck open without a cancel button
+* Calendar: Fix a timezone issue that could cause all-day events to appear on the preceding day
+* Compass: Make the calibration readiness visible by default
+* Terminal app: Tap a host heading to launch a shell there (alternative to the app context menu)
+* Nightscout: Move the "Always show in top bar" setting earlier in the form so it's harder to miss
+* EvenHub: Fix the sign-in form reopening on every launch after an unfinished sign-in
+* EvenHub: Fix the installer not rerendering when an app finishes downloading
+* Fix a frozen menu in the notification modal
+* Fix a race when restoring open apps at startup, which could leave the previously-foreground window covering the new one
+* Reduce phone CPU usage
+* Fix a memory leak
+* Better handling of silent mode
+* Tweak the layout of the voice input dialog
+* Add GitHub workflows for automated tests
+
+### iOS port:
+
+* Add iOS calendar integration
+* iOS main screen matches the Android version's styling
+* Hub apps on iOS no longer have their timers stopped while the phone app is in the background
+* Some settings that were Android-only are now available on iOS
+* Move a lot more of the iOS implementation onto shared Kotlin code
+* Converted most Android-specific duplicative code to shared code
+
+## 0.7.2 - 2026-09-19
+
+* Rebase to firmware 2.3.0, fixing an issue with some R1 ring input events being lost
+* Receive lower-level ring events: ring-press as opposed to click, bypass filtering, swipe speeds
+* Modify built in games to use ring-press rather than click
+
+## 0.7.1 - 2026-09-19
+
+### iOS Developer Beta
+
+This release contains a developer beta of an iOS port. Most of the
+functionality present in the Android version is working, but it is
+considerably buggier, missing some functionality entirely, and generally not
+quite ready for non-developer users. To use it at this stage, you will have to
+compile it from source code yourself; it is not present in the App Store and
+does not have a Testflight.
+
+Current status:
+* Custom firmware flashing: Tested end to end and working
+* Voice input: Working. On-device transcription with Siri dictation only; cloud transcription providers are not yet supported.
+* AI agent integration: Working. Cloud providers only; on-device LLM is not yet supported.
+* Notifications: Working, with rough edges. Notifications appear on the glasses, but they don't have distinguishing icons and the only action you can take on a notification is dismissing it.
+* Music player integration: Not yet implemented at all
+* Calendar: Not yet implemented at all
+* EvenHub: Partially working. Hub apps install and run, sometimes. They freeze when the app is in the background or the phone is locked.
+
+### Minor Features
+
+* Mark stock firmware 2.3 as validated for installing custom firmware over
+* Add on-device Whisper as a voice transcription option
+* Add Wear OS watch battery indicator to the top bar and Glanceboard
+* Refinements to builtin games
+* Short-then-long gesture from screen off activates the glanceboard
+* Compass: No longer discards calibration when off
+* Glanceboard: Tap setting includes a Disable option
+* Glanceboard: Add a 2x3 layout option
+* Convert a large chunk of the codebase from Android-specific Java to cross-platform Kotlin for iOS porting
+
+### Bluetooth Protocol Changes
+
+* Custom bluetooth messages now use a new SID, rather than modifying the stock image-update message type
+* Compression is done at the transport layer, rather than individual image data buffers
+* Expand the texture cache to 256kb
+
+## 0.7.0 - 2026-09-12
+
+### Major Features
+
+* Add Glanceboard
+
+The Glanceboard is a customizable dashboard, which opens when you single-tap
+or long-press-and-hold while the screen is off, then closes automatically. The
+idea is that this is where you put things that you want to keep accessible
+while you're not actively using the glasses. The glanceboard has four slots
+for widgets, and has a system card widget (time, notifications, etc) and
+widgets for music, calendar, terminals, and more.
+
+* Add "AI Chat" app
+
+This is a conversational-style way to use the voice assistant that was already
+built in. Rather than say the wake word each time, while in the AI Chat app,
+you press-and-hold the ring to start speaking and release to send.
+
+* Significantly increase speed
+
+This version reconfigures the glasses' Bluetooth radio link, increasing
+transfer speed by 3-10x. This makes the user interface a lot snappier overall,
+and will enable better animations and graphics in future versions. There is a
+new Flappy game, to demonstrate that we can now reasonably handle 30fps
+full-screen animation. This does increase battery usage, but not by very much;
+based on the specs of the bluetooth chip used, this is estiamted to consume an
+extra 5% battery per day.
+
+### Smaller Features and Bug Fixes
+
+* After starting in Preview mode, connecting glasses walks you through the custom firmware flashing process in the same way as regular onboarding
+* Messaging in the flasher distinguishes between downgrading from stock firmwares where that's been validated and veresions where it hasn't, and considers 2.2.10 validated
+* Navigate and Terminal apps have their own config setting for screen-size
+* Transcribe app: Scrolling; automatic reconnection; insert newlines
+* Notifications: Add notification filters
+* Phone screen preview: Add rotation option; improve landscape layout
+* Add brightness control to the system context menu
+* Add R1 ring battery to the top bar
+* Battery indicators have new styling and more customization options
+* Add magnetometer calibration debug info to the Compass app
+* Nightscout app has alert thresholds for canula age, cartridge volume, pump battery, time since last loop, shown in the top bar
+* Terminal app: Icons in the app-switcher sidebar show terminal activity
+* Speed up wake wake from sleep (https://github.com/jimrandomh/faceclaw/pull/24)
+
+## 0.6.5 - 2026-09-04
+* Changed context menu gestures: — for system, ●— for app context menu.
+* System and app context menus show gesture help for switching to the other context menu
+* Move some items from app context menus to the system context menu
+* Long-press now opens the system context menu and tap-then-hold the app context menu (games keep long-press as a move while playing)
+* Content beneath an open context menu is dimmed
+* Add a keyboard-input button to the phone home screen
+* Add a light sensor demo to the Developer app
+* Move Calculator, Microphones, Nightscout, and Roam apps to Prototypes folder by default
+* Navigate app: Location indicator rotates based on the compass
+* Navigate app: Add saved home/work and recent address settings
+* Navigate app: Darken the map background color
+* EvenHub app: Add New, Search, and Updates tabs
+* Timer app: Fully rewritten, with new better UI
+* Add a teleprompter app
+
+## 0.6.4 - 2026-09-02
+* Context menus are centered and include window title
+* Long-press and short-then-long with a context menu open switches between context menus
+* Developer speed metrics include bytes/frame
+* The custom firmware uninstaller flashes 2.2.9.22, not 2.2.6.10
+* Compass app: Increase sample rate from 1/s to ~3/s
+* Compass app: Handle the distinction between true north and magnetic north
+* EvenHub compass readings now include calibrated magnetic, declination and true headings
+* Files app: Viewing image files gamma-corrects and dithers them
+* Watch app: Uses ambient mode so the watch no longer blurs when idle
+* Watch app: Fix flicker on waking the watch
+* Watch app: Tapping the idle watch to wake it counts as a tap on the pad
+* Watch app: Remove a number of unfinished prototype features
+* Firmware flasher checks for glasses battery>30% before starting
+* Fix a problem in 0.6.3 where it would abort before starting a custom firmware install with a checksum error
+
+## 0.6.3 - 2026-09-01
+* Update custom firmware base version from 2.2.6 to 2.2.9
+* Add support for the short-then-long-press gesture
+* Update EvenHub compatibility layer to include new functions from 0.0.14
+* EvenHub permissions dialog scrolls when it overflows
+* Add "Show BLE bandwidth usage" option to developer settings
+
+## 0.6.2 - 2026-08-30
+* Preview Only mode works
+* Voice input uses phone mic in preview mode
+* Simulated ring input on phone screen is swipe-style rather than separate buttons
+* Simulated watch input on phone screen is more minimalist
+* Fix an issue where you could be missing the EvenHub font after skipping onboarding
+* Terminal app has an activity indicator based on last-output-at tracking
+
+## 0.6.1 - 2026-08-30
+* Settings import/export scripts work on release builds
+* Fixed an issue where the onboarding flow failed to detect the existing glasses firmware version
+* Update launcher, files, and game UIs to work better with watch input
+* Calendar app shows the day-of-the-month in its icon
+* Move Roam settings out of the shared Settings app and into the Roam app itself
+
+## 0.6 - 2026-08-29
+- Start keeping a changelog and making signed binaries via GitHub Releases

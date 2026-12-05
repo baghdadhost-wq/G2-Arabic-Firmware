@@ -1,0 +1,49 @@
+name: Dependency audit evidence
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test scripts/dependency-audit.test.cjs
+      - name: Collect full and production npm advisory reports
+        run: node scripts/dependency-audit.cjs audit-reports
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: dependency-audit
+          path: audit-reports/
+          if-no-files-found: error
+          retention-days: 14
+
+  targeted-candidate:
+    needs: audit
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Resolve and audit only the two confirmed vulnerable lockfile packages
+        run: node scripts/dependency-candidate.cjs audit-candidate
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: dependency-candidate
+          path: audit-candidate/
+          if-no-files-found: error
+          retention-days: 14
