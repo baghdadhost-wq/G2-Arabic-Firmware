@@ -153,10 +153,10 @@
     "policyTests": 7
   },
   "finalRemaining": {
-    "status": "panel retry pending; stock admission passed; physical gates blocked",
+    "status": "full-panel passed; exact stock comparison pending; physical and full boot gates blocked",
     "physicalFlashAuthorized": false,
     "stockBackupBytesAvailable": false,
-    "physicalGates": "blocked, no real hardware or exact stock 2.4 bytes available",
+    "physicalGates": "hardware, actual ROM/MRAM, full boot/activation and live BLE unavailable; exact public stock comparison does not qualify rebase",
     "scope": "new full 640x480 frame replacement with explicit shifts, not physical synchronization; offline admission denies mismatched stock",
     "previousPanelRun": 47561390854,
     "previousPanelJob": 145803239275,
@@ -167,6 +167,82 @@
       "cases": 4,
       "status": "passed identity tests only"
     },
-    "liveAppTransportEnabled": false
+    "liveAppTransportEnabled": false,
+    "fullPanel": {
+      "run": 47562073616,
+      "job": 145805397614,
+      "artifact": 15949554865,
+      "archiveDigest": "82f6e9a98ce72421fc6b43f0351160bfe8549e2e3a1249fba96e85a89a62f36c",
+      "scope": "exact production parser on 640x480 packed independent virtual framebuffers with explicit shifts and modeled frame omission; not panel transfer or BLE synchronization",
+      "candidateSha256": "1b428b309b872e77dcb23a95ff97c91262ca8dc3578e7bf6e713cf887ba13881",
+      "frames": [
+        {
+          "frame": "start",
+          "eye": "left",
+          "delivered": true,
+          "shift": 3,
+          "instructions": 75832,
+          "stackBytes": 3052,
+          "framebufferSha256": "048248e5ffea6e5af904e875b6d0d5888d62c63937f047bbe46e6211e43de3c9"
+        },
+        {
+          "frame": "start",
+          "eye": "right",
+          "delivered": true,
+          "shift": -4,
+          "instructions": 75840,
+          "stackBytes": 3052,
+          "framebufferSha256": "258d27f97d9934855e465b87d748d5086b5c08faaf375d162b0f0611231af5d6"
+        },
+        {
+          "frame": "middle",
+          "eye": "left",
+          "delivered": true,
+          "shift": 3,
+          "instructions": 81818,
+          "stackBytes": 3052,
+          "framebufferSha256": "081e96de492f967f6e8a0ccc9d18b3abeaf06d5378737ea9ecd78ed882ba4c90"
+        },
+        {
+          "frame": "middle",
+          "eye": "right",
+          "delivered": false,
+          "previousFramebufferSha256": "258d27f97d9934855e465b87d748d5086b5c08faaf375d162b0f0611231af5d6"
+        },
+        {
+          "frame": "end",
+          "eye": "left",
+          "delivered": true,
+          "shift": 3,
+          "instructions": 75822,
+          "stackBytes": 3052,
+          "framebufferSha256": "2fc65677333a73e452cd925da90dd13ba10f7724d7b41586a0932455de27b829"
+        },
+        {
+          "frame": "end",
+          "eye": "right",
+          "delivered": true,
+          "shift": -4,
+          "instructions": 75812,
+          "stackBytes": 3052,
+          "framebufferSha256": "2b959c7729e020ba0a36d1958776bc4867233178ea1eb198efc3462c546baade"
+        }
+      ],
+      "width": 640,
+      "height": 480,
+      "bytesPerTarget": 153600,
+      "repeatedFrameExecutions": 15,
+      "neutralFramebufferSha256": "dbab1e96f00977135a2f603fa97f723116fc21a36f3eb11d1be24540bdd4a984",
+      "resynchronizedByFullFrame": true,
+      "physicalLinkVerified": false,
+      "physicalDisplayVerified": false,
+      "fullBootVerified": false,
+      "flashAuthorized": false
+    },
+    "stockPublicSource": {
+      "url": "https://cdn.evenreal.co/firmware/a0d486afe862a9121657477b98667c95.bin",
+      "sha256": "363198f8d543a5c1181d8a213e9077285cb865700a1885c8dc7c1b9324fd0e05",
+      "status": "comparison queued; not rebase"
+    }
   }
 }

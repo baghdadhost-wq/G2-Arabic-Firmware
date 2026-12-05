@@ -1,0 +1,46 @@
+{
+  "version": "2.4.0.24",
+  "sourceUrl": "https://cdn.evenreal.co/firmware/a0d486afe862a9121657477b98667c95.bin",
+  "sha256": "363198f8d543a5c1181d8a213e9077285cb865700a1885c8dc7c1b9324fd0e05",
+  "bytes": 4482361,
+  "source": "AM-Guru/SybilSight-webflasher public/firmware-updates/source-files/2.4.0.24/metadata.json; identical user-reported digest",
+  "components": {
+    "firmware/codec.bin": {
+      "typeId": 4,
+      "bytes": 329092,
+      "crc32c": "29390051",
+      "sha256": "a85dd9988c13b8e113b9882caa901b5d0eb038769dd4042a3a435e852436413e"
+    },
+    "firmware/ble_em9305.bin": {
+      "typeId": 5,
+      "bytes": 211948,
+      "crc32c": "c074baf7",
+      "sha256": "91a38f7fc05555f86181ecb22b363e3239bfcaaa2ff6171e98524ae64821eca9"
+    },
+    "firmware/touch.bin": {
+      "typeId": 3,
+      "bytes": 34720,
+      "crc32c": "903ca49a",
+      "sha256": "c14456cd4d432815d79700b251c9a575f75c76a3710f4148c0df6ddba4cb7ba2"
+    },
+    "firmware/box.bin": {
+      "typeId": 6,
+      "bytes": 55784,
+      "crc32c": "7d443be0",
+      "sha256": "36ca0c13558f252af286ae2b36b5e576d087d21d37b15d778e7da9f502a70374"
+    },
+    "ota/s200_bootloader.bin": {
+      "typeId": 1,
+      "bytes": 149773,
+      "crc32c": "516caf63",
+      "sha256": "ecb91896234392e2b98ec80b1ac3ebf4aa27726d3cbed10927edf0b44d83d665"
+    },
+    "ota/s200_firmware_ota.bin": {
+      "typeId": 0,
+      "bytes": 3700100,
+      "crc32c": "c4b3b51a",
+      "sha256": "33f9eb7a47f996b8bcf34ac9df8bc2f7b698a6512cbf370d25b3215ad0dde298"
+    }
+  },
+  "physicalFlashAuthorized": false
+}

@@ -39,7 +39,7 @@ def check_source(m):
     # A final audit may add documents/tests but cannot silently qualify edited
     # companion/firmware source under old evidence.
     changed=subprocess.check_output(['git','diff','--name-only',m['sourceCommit'],'HEAD'],cwd=ROOT,text=True).splitlines()
-    allowed={'README.md','HANDOFF.md','firmware/acceptance-state.json','firmware/offline-rc.json','firmware/BATCH_FIVE.md','qualification/audit-offline-rc.py','qualification/test-offline-rc.py','.github/workflows/batch-five-audit.yml','qualification/v4-thumb-log-evidence.json','qualification/test-stock-admission.py','qualification/stock-admission.py','firmware/test-full-panel-pair.py','.github/workflows/final-boundary-tests.yml','firmware/FINAL_BOUNDARIES.md'}
+    allowed={'README.md','HANDOFF.md','firmware/acceptance-state.json','firmware/offline-rc.json','firmware/BATCH_FIVE.md','qualification/audit-offline-rc.py','qualification/test-offline-rc.py','.github/workflows/batch-five-audit.yml','qualification/v4-thumb-log-evidence.json','qualification/test-stock-admission.py','qualification/stock-admission.py','firmware/test-full-panel-pair.py','.github/workflows/final-boundary-tests.yml','firmware/FINAL_BOUNDARIES.md','qualification/compare-stock-versions.py','qualification/stock-2.4.0.24-lock.json','.github/workflows/stock-compatibility-audit.yml'}
     require(set(changed)<=allowed,'candidate source changed: '+str(set(changed)-allowed))
 def json_member(z,name):
     matches=[n for n in z.namelist() if pathlib.PurePosixPath(n).name==name]

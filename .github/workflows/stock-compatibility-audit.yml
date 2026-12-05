@@ -1,0 +1,35 @@
+name: Exact stock 2.4.0.24 read-only compatibility comparison
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'qualification/compare-stock-versions.py'
+      - 'qualification/stock-2.4.0.24-lock.json'
+      - '.github/workflows/stock-compatibility-audit.yml'
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Download official stock bytes and pinned read-only tools
+        run: |
+          set -euo pipefail
+          git init "$RUNNER_TEMP/g2flash"
+          git -C "$RUNNER_TEMP/g2flash" remote add origin https://github.com/jimrandomh/g2flash.git
+          git -C "$RUNNER_TEMP/g2flash" fetch --depth 1 origin f6fdd42389563af9954c4e5321cdeaa02d9ff286
+          git -C "$RUNNER_TEMP/g2flash" checkout --detach FETCH_HEAD
+          curl --fail --location --retry 3 --max-time 120 --max-filesize 20000000 https://cdn.evenreal.co/firmware/1dbdf37b03a1169c384945e94d671371.bin -o "$RUNNER_TEMP/old.bin"
+          curl --fail --location --retry 3 --max-time 120 --max-filesize 20000000 https://cdn.evenreal.co/firmware/a0d486afe862a9121657477b98667c95.bin -o "$RUNNER_TEMP/new.bin"
+      - name: Compare every component and reject old patch set on new stock
+        run: python3 qualification/compare-stock-versions.py "$RUNNER_TEMP/g2flash" "$RUNNER_TEMP/old.bin" "$RUNNER_TEMP/new.bin" "$RUNNER_TEMP/stock-comparison.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: stock-version-comparison-evidence
+          path: ${{ runner.temp }}/stock-comparison.json
+          if-no-files-found: error
