@@ -28,8 +28,11 @@
       "reason": "pinned model deliberately stops at activation; stock fonts and peripheral behavior unresolved; Even-G2 3ce70d9 still has SHADOWVALID and STIMER+0x5c blockers"
     },
     "virtualOTA": {
-      "status": "pending",
-      "scope": "real host flasher with explicit modeled endpoint, not hardware"
+      "status": "passed",
+      "run": 47554840039,
+      "artifact": 15947037529,
+      "cases": 7,
+      "scope": "real host flasher with explicit modeled endpoint; both lenses staged and restored, not hardware"
     },
     "physicalRecovery": {
       "status": "blocked",
@@ -39,5 +42,11 @@
       "status": "not-authorized"
     }
   },
-  "apps": "deferred"
+  "apps": "deferred",
+  "batchOne": {
+    "v2": "pending",
+    "lateInterruption": "pending",
+    "bootComponentIntegrity": "pending",
+    "fullBoot": "blocked on exact hardware model evidence"
+  }
 }

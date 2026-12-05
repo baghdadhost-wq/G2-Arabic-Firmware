@@ -1,0 +1,6 @@
+# Batch 1 (foundation)
+- Preserve exact /1 and prior tests; verified 47554379617 ARM 8/8 and activation hold, 47554840039 virtual OTA 7/7 (artifact 15947037529).
+- V2: bounded mixed adjacent RTL/LTR, decimal punctuation, Arabic punctuation, shadda+one vowel and marked lam-alef, preclip pixel loops and skip transparent pixels. Approximate mark placement; no full UBA, no stock menus. Exact image privately built and verified against host CPU render, compare 82 startup anchors; performance instruction counts logged, not guaranteed faster until measured.
+- Recovery: /1 real host flasher mid-main-transfer disconnect after half of component, session reconstruction; exact stock restoration. Virtual staged model only.
+- Boot: /1 non-main components and vectors exact comparison, four damaged-body CRC controls, MRAM headroom. Full boot remains blocked: Blackwall pinned bootloader-final-acceptance.md explicitly limits recovery model to synthetic B0/trim1 2.3.2.14 and separate stock2.4 profile, no supported Faceclaw cross-combinations; real ROM unavailable, private captures cannot be used. Original boot may select incomplete main with valid vectors. No cross-profile success claim, no hold bypass. Even-G2 read-only. 
+- All pending results must be inspected. Apps deferred, physical flashing not authorized.
