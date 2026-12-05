@@ -39,13 +39,22 @@ def check_source(m):
     # A final audit may add documents/tests but cannot silently qualify edited
     # companion/firmware source under old evidence.
     changed=subprocess.check_output(['git','diff','--name-only',m['sourceCommit'],'HEAD'],cwd=ROOT,text=True).splitlines()
-    allowed={'README.md','HANDOFF.md','firmware/acceptance-state.json','firmware/offline-rc.json','firmware/BATCH_FIVE.md','qualification/audit-offline-rc.py','qualification/test-offline-rc.py','.github/workflows/batch-five-audit.yml'}
+    allowed={'README.md','HANDOFF.md','firmware/acceptance-state.json','firmware/offline-rc.json','firmware/BATCH_FIVE.md','qualification/audit-offline-rc.py','qualification/test-offline-rc.py','.github/workflows/batch-five-audit.yml','qualification/v4-thumb-log-evidence.json','qualification/test-stock-admission.py','qualification/stock-admission.py','firmware/test-full-panel-pair.py','.github/workflows/final-boundary-tests.yml','firmware/FINAL_BOUNDARIES.md'}
     require(set(changed)<=allowed,'candidate source changed: '+str(set(changed)-allowed))
 def json_member(z,name):
     matches=[n for n in z.namelist() if pathlib.PurePosixPath(n).name==name]
     require(len(matches)==1,'missing or duplicate '+name)
     require(z.getinfo(matches[0]).file_size<1024*1024,'oversized report')
     return json.loads(z.read(matches[0]))
+def check_thumb(rows,a,p):
+    # The old report was a bare array; its exact enclosing log included the
+    # candidate hash and scope. Cross-check all values against that pinned log,
+    # and bind the artifact to the successful run, as checked by main().
+    log=read_json(ROOT/'qualification/v4-thumb-log-evidence.json')
+    require(log['run']==a['run'] and log['artifact']==a['id'] and log['job']==145789576835,'thumb provenance')
+    require(log['candidateSha256']==p['candidateSha256'] and log['flashAuthorized'] is False,'thumb log identity')
+    require(isinstance(rows,list) and len(rows)==11 and rows==log['cases'],'thumb cases differ from original job log')
+    require(all(x['exactHostMatch'] is True and x['instructions']>0 for x in rows),'thumb result')
 def check_archive(a,data,m,p):
     require(sha(data)==a['zipSha256'],'artifact zip digest')
     with zipfile.ZipFile(io.BytesIO(data)) as z:
@@ -88,6 +97,9 @@ def check_archive(a,data,m,p):
             b=json_member(z,'boot-integrity-report.json')
             require(len(b['unchangedComponents'])==5 and b['resetVectorsUnchanged'] and b['physicalRecoveryVerified'] is False,'boot components')
             require(len(b['tornImageControls'])==4 and all(x['hostCRCRejects'] and x['bootloaderOutcome']=='unknown' for x in b['tornImageControls']),'torn controls')
+        elif kind=='thumb':
+            d=json_member(z,'thumb-render-report.json')
+            check_thumb(d,a,p)
         else:
             names={'preview':'app-firmware-preview-report.json','wire':'wire-render-report.json','thumb':'thumb-render-report.json','sequence':'integrated-list-report.json'}
             d=json_member(z,names[kind]);require(d['candidateSha256']==p['candidateSha256'],'render identity')

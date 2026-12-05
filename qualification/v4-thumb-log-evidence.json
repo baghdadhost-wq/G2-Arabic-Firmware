@@ -1,0 +1,87 @@
+{
+  "run": 47557044729,
+  "job": 145789576835,
+  "artifact": 15947418791,
+  "scope": "isolated exact firmware Thumb renderer, not board/display/boot",
+  "candidateSha256": "1b428b309b872e77dcb23a95ff97c91262ca8dc3578e7bf6e713cf887ba13881",
+  "cases": [
+    {
+      "case": "mixed",
+      "return": 96,
+      "instructions": 25145,
+      "framebufferSha256": "900ffbb54027d79d2cfa530bb07d492969ef7686330c0fb57cbfac83b2e4f721",
+      "exactHostMatch": true
+    },
+    {
+      "case": "marks",
+      "return": 19,
+      "instructions": 7547,
+      "framebufferSha256": "6b97ec4b18201f9f95c1dbd975405f4cc8a630605b5ab58c045682c452bba013",
+      "exactHostMatch": true
+    },
+    {
+      "case": "arabic",
+      "return": 49,
+      "instructions": 17946,
+      "framebufferSha256": "a6a6589b16ddbb92891d6a83385ae48d714a097eb91975381effc929e4e4a593",
+      "exactHostMatch": true
+    },
+    {
+      "case": "error",
+      "return": 37,
+      "instructions": 14468,
+      "framebufferSha256": "fcb954177bc4ac66837a9ee02bf68cd665c63002b9e34fb20bff5aca9a783fdb",
+      "exactHostMatch": true
+    },
+    {
+      "case": "clip",
+      "return": 33,
+      "instructions": 5044,
+      "framebufferSha256": "66803986fdcbcd854fec9923451ea407ca5792d72f419a567236f82f387a114d",
+      "exactHostMatch": true
+    },
+    {
+      "case": "mixed-adjacent",
+      "return": 27,
+      "instructions": 6404,
+      "framebufferSha256": "cf93eead2867b5fa2a94fad0d2292f92c2bc28fe6329b988486b832550ef85b5",
+      "exactHostMatch": true
+    },
+    {
+      "case": "too-narrow",
+      "return": -2,
+      "instructions": 1522,
+      "framebufferSha256": "a11937f356a9b0ba592c82f5290bac8016cb33a3f9bc68d3490147c158ebb10d",
+      "exactHostMatch": true
+    },
+    {
+      "case": "stacked-mark",
+      "return": 17,
+      "instructions": 6098,
+      "framebufferSha256": "f604d785fca884b9aee11a0ece43f04e9ba47ab95dcf077cc05ca341aee91907",
+      "exactHostMatch": true
+    },
+    {
+      "case": "marked-lam-alef",
+      "return": 12,
+      "instructions": 5020,
+      "framebufferSha256": "c0a1dde51944cce3c5cd1a0ec38013bf6a81e140469b1f37afb2eeb7feea89dd",
+      "exactHostMatch": true
+    },
+    {
+      "case": "decimal",
+      "return": 70,
+      "instructions": 16871,
+      "framebufferSha256": "739e4cbb46dca36a5fae17761e86e1bca8ccf2878489dece814d6529716cf0e7",
+      "exactHostMatch": true
+    },
+    {
+      "case": "conflicting-marks",
+      "return": -1,
+      "instructions": 278,
+      "framebufferSha256": "a11937f356a9b0ba592c82f5290bac8016cb33a3f9bc68d3490147c158ebb10d",
+      "exactHostMatch": true
+    }
+  ],
+  "flashAuthorized": false
+}

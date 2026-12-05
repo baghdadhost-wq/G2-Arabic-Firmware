@@ -1,0 +1,62 @@
+name: Final remaining offline boundary checks
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'firmware/test-full-panel-pair.py'
+      - 'qualification/stock-admission.py'
+      - 'qualification/test-stock-admission.py'
+      - '.github/workflows/final-boundary-tests.yml'
+permissions:
+  contents: read
+jobs:
+  native-experiment:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Reconstruct exact experiment privately
+        run: |
+          set -euo pipefail
+          checkout() {
+            git init "$RUNNER_TEMP/$1"
+            git -C "$RUNNER_TEMP/$1" remote add origin "https://github.com/$2.git"
+            git -C "$RUNNER_TEMP/$1" fetch --depth 1 origin "$3"
+            git -C "$RUNNER_TEMP/$1" checkout --detach FETCH_HEAD
+            test "$(git -C "$RUNNER_TEMP/$1" rev-parse HEAD)" = "$3"
+          }
+          checkout g2flash jimrandomh/g2flash f6fdd42389563af9954c4e5321cdeaa02d9ff286
+          python3 qualification/check-firmware-contract.py "$RUNNER_TEMP/g2flash"
+          mkdir -p "$RUNNER_TEMP/experiment" "$RUNNER_TEMP/generated"
+          curl --fail --location --retry 3 --max-time 120 --max-filesize 20000000 https://cdn.evenreal.co/firmware/1dbdf37b03a1169c384945e94d671371.bin -o "$RUNNER_TEMP/g2_2.3.0.24.bin"
+          node faceclaw/scripts/fetch-arabic-font.cjs
+          sudo apt-get update
+          sudo apt-get install -y python3-pil python3-fonttools clang
+          python3 firmware/shaping/generate-forms.py "$RUNNER_TEMP/generated/arabic_forms.h"
+          /usr/bin/python3 firmware/v2/generate-atlas.py faceclaw/app/fonts/ttf/Amiri-Regular.ttf "$RUNNER_TEMP/generated/arabic_atlas.h"
+          python3 "$RUNNER_TEMP/g2flash/patches/apply_patches.py" "$RUNNER_TEMP/g2_2.3.0.24.bin" "$RUNNER_TEMP/g2flash/patches/cfw_patches.json" "$RUNNER_TEMP/experiment/published-reference.bin"
+          python3 firmware/build-v4.py "$RUNNER_TEMP/g2flash" "$RUNNER_TEMP/g2_2.3.0.24.bin" "$RUNNER_TEMP/experiment" "$RUNNER_TEMP/generated"
+      - name: Verify full geometry and frame replacement with exact pinned parser
+        run: |
+          python3 -m venv "$RUNNER_TEMP/cpu-venv"
+          "$RUNNER_TEMP/cpu-venv/bin/pip" install unicorn==2.1.4
+          clang -std=c11 -O2 -shared -fPIC -I"$RUNNER_TEMP/generated" -Ifirmware/shaping firmware/shaping/arabic_shape.c firmware/v3/arabic_dynamic.c firmware/v3/arabic_wire.c -o "$RUNNER_TEMP/generated/libarabic.so"
+          "$RUNNER_TEMP/cpu-venv/bin/python" firmware/test-full-panel-pair.py "$RUNNER_TEMP/experiment" firmware/experiment-4-lock.json "$RUNNER_TEMP/generated/libarabic.so"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: full-panel-pair-evidence
+          path: ${{ runner.temp }}/experiment/full-panel-pair-report.json
+          if-no-files-found: error
+  stock-admission:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 qualification/test-stock-admission.py

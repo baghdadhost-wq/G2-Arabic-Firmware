@@ -24,4 +24,11 @@ class Policy(unittest.TestCase):
             with self.assertRaises(ValueError):a.validate_policy(m,self.p)
     def test_tampered_archive(self):
         with self.assertRaises(ValueError):a.check_archive(self.m['artifacts'][0],b'fake',self.m,self.p)
+    def test_historical_thumb_array(self):
+        meta=next(x for x in self.m['artifacts'] if x['kind']=='thumb')
+        rows=a.read_json(a.ROOT/'qualification/v4-thumb-log-evidence.json')['cases']
+        a.check_thumb(rows,meta,self.p)
+        for modified in ({'cases':rows},rows[:-1],list(reversed(rows)),[dict(rows[0],exactHostMatch=False)]+rows[1:]):
+            with self.assertRaises(ValueError):a.check_thumb(modified,meta,self.p)
+        with self.assertRaises(ValueError):a.check_thumb(rows,dict(meta,run=0),self.p)
 if __name__=='__main__':unittest.main()
