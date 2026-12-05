@@ -23,10 +23,12 @@
  * given (path, size, gamma), all of which are baked into the atlasKey.
  */
 import { allocateFontFingerprintId, type Glyph } from "./bdffont";
-import { GrayImage, coverageToNibble, type GlyphFont } from "./image";
+import { GrayImage, coverageToNibble, glyphShade, grayToNibble, type GlyphFont } from "./image";
 import { toUint8Array } from "../util/array-util";
 import { fontRenderer } from "../native/font-renderer";
 import { ARABIC_UI_FONT, prepareArabicUiText, isLogicalArabicLine } from "./arabic-ui-policy";
+
+import { decodeArabicLine, type ArabicLine } from "./arabic-line";
 
 declare const global: any;
 
@@ -49,6 +51,8 @@ export class TtfFont implements GlyphFont {
   readonly lineHeight: number;
   private readonly glyphCache = new Map<number, Glyph | null>();
   private readonly kernCache = new Map<number, number>();
+  private readonly nativeLines = new Map<string, ArabicLine | null>();
+  private nativeLineBytes = 0;
 
   private constructor(
     readonly path: string,
@@ -116,6 +120,9 @@ export class TtfFont implements GlyphFont {
    * for wrapping and truncation.
    */
   measureText(text: string): number {
+    if (text.includes("\n")) return text.split("\n").reduce((max,line)=>Math.max(max,this.measureText(line)),0);
+    const native = this.nativeLine(text);
+    if (native) return native.width;
     const cps = toCodePoints(this.prepareUiText(text));
     let width = 0;
     let maxWidth = 0;
@@ -141,6 +148,22 @@ export class TtfFont implements GlyphFont {
    * line (baseline at y + ascent), matching GrayImage.drawText.
    */
   drawText(image: GrayImage, x: number, y: number, text: string, value: number): void {
+    if (text.includes("\n")) {
+      text.split("\n").forEach((line,index)=>this.drawText(image,x,y+index*this.lineHeight,line,value));
+      return;
+    }
+    const native = this.nativeLine(text);
+    if (native) {
+      const source = new GrayImage(native.width,native.height,0);
+      const shade = Math.max(0,Math.min(255,Math.round(value)));
+      const top4 = grayToNibble(shade);
+      for(let j=0;j<native.coverage.length;j++){
+        const nibble=coverageToNibble(native.coverage[j]!);
+        if(nibble) source.pixels[j]=glyphShade(nibble,top4,shade);
+      }
+      image.drawImage(source,Math.round(x),Math.round(y)+native.top);
+      return;
+    }
     const cps = toCodePoints(this.prepareUiText(text));
     let penX = x;
     let lineY = y;
@@ -162,6 +185,24 @@ export class TtfFont implements GlyphFont {
         penX += this.kernBetween(cp, next);
       }
     }
+  }
+
+  private nativeLine(text: string): ArabicLine | null {
+    if (!global.isIOS || !this.usesContextualWrap(text) || text.length>512) return null;
+    const cached=this.nativeLines.get(text);
+    if(cached!==undefined) return cached;
+    let line: ArabicLine | null=null;
+    try { line=decodeArabicLine(fontRenderer.renderUiLine(this.path,text,this.sizePx,this.gamma)); }
+    catch { /* Older native bridge: retain presentation-form fallback. */ }
+    const bytes=line?.coverage.length ?? 0;
+    while(this.nativeLines.size>=64 || this.nativeLineBytes+bytes>1024*1024){
+      const first=this.nativeLines.keys().next().value;
+      if(first===undefined) break;
+      this.nativeLineBytes-=this.nativeLines.get(first)?.coverage.length ?? 0;
+      this.nativeLines.delete(first);
+    }
+    this.nativeLines.set(text,line); this.nativeLineBytes+=bytes;
+    return line;
   }
 
   usesContextualWrap(paragraph: string): boolean {

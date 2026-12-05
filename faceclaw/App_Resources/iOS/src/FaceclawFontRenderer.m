@@ -1,7 +1,9 @@
 #import "FaceclawFontRenderer.h"
 #import <CoreText/CoreText.h>
 #import <CoreGraphics/CoreGraphics.h>
+#ifndef FACECLAW_MONOCHROME_DIAGNOSTIC
 #import <FaceclawKit/FaceclawKit.h>
+#endif
 #import <math.h>
 
 // Immutable font descriptors may be shared; layout objects never cross threads.
@@ -173,7 +175,14 @@ static NSData *ImagePacket(NSData *pixels, NSInteger width, NSInteger height, do
         CGContextRef ctx = color ? CreateColorContext(raster, width, height) : CreateContext(raster, width, height);
         if (!ctx) { CFRelease(line); CFRelease(font); return [NSData data]; }
         CGContextSetTextPosition(ctx, -left, -bottom); CTLineDraw(line, ctx); CGContextRelease(ctx);
+#ifdef FACECLAW_MONOCHROME_DIAGNOSTIC
+        // Standalone macOS diagnostic has no iOS framework. Reject color
+        // rather than substitute a fake production implementation.
+        if (color) { CFRelease(line); CFRelease(font); return [NSData data]; }
+        NSData *pixels = raster;
+#else
         NSData *pixels = color ? [[FaceclawKitIosColorGlyph shared] shadeRgba:raster] : raster;
+#endif
         if ((NSInteger)pixels.length != width * height) { CFRelease(line); CFRelease(font); return [NSData data]; }
         const uint8_t *src = pixels.bytes;
         NSInteger x0 = width, y0 = height, x1 = -1, y1 = -1;
@@ -209,6 +218,36 @@ static NSData *ImagePacket(NSData *pixels, NSInteger width, NSInteger height, do
         if (ctx) {
             CGContextSetTextPosition(ctx, -left, -bottom); CTLineDraw(line, ctx); CGContextRelease(ctx);
             result = ImagePacket(pixels, width, height, gamma);
+        }
+    }
+    CFRelease(line); CFRelease(font); return result;
+}
++ (NSData *)renderUiLine:(NSString *)path text:(NSString *)text size:(double)size gamma:(double)gamma {
+    if (!ValidText(text) || !text.length || text.length > 512 ||
+        [text rangeOfCharacterFromSet:[NSCharacterSet newlineCharacterSet]].location != NSNotFound) return [NSData data];
+    CTFontRef font = CreateFont(path, size);
+    if (!font) return [NSData data];
+    CTLineRef line = CreateLine(font, text, NO);
+    if (HasColorRun(line)) { CFRelease(line); CFRelease(font); return [NSData data]; }
+    CGRect bounds = CTLineGetImageBounds(line, NULL);
+    BOOL ink = !CGRectIsNull(bounds) && !CGRectIsEmpty(bounds);
+    NSInteger ascent = ceil(CTFontGetAscent(font)), descent = ceil(CTFontGetDescent(font));
+    NSInteger left = ink ? MIN(0, floor(CGRectGetMinX(bounds))) : 0;
+    NSInteger right = MAX(1, ceil(CTLineGetTypographicBounds(line, NULL, NULL, NULL)));
+    NSInteger top = ascent, bottom = -descent;
+    if (ink) { right = MAX(right, ceil(CGRectGetMaxX(bounds))); top = MAX(top, ceil(CGRectGetMaxY(bounds))); bottom = MIN(bottom, floor(CGRectGetMinY(bounds))); }
+    NSInteger width = right-left, height = top-bottom;
+    NSData *result = [NSData data];
+    if (ValidRaster(width,height) && width <= 2048 && height <= 256 && ascent-top >= -256) {
+        NSMutableData *pixels = [NSMutableData dataWithLength:width*height];
+        CGContextRef ctx = CreateContext(pixels,width,height);
+        if (ctx) {
+            CGContextSetTextPosition(ctx,-left,-bottom); CTLineDraw(line,ctx); CGContextRelease(ctx);
+            NSMutableData *packet = [NSMutableData dataWithLength:6+pixels.length];
+            uint8_t *out=packet.mutableBytes;
+            U16(out,ascent-top); U16(out+2,width); U16(out+4,height);
+            GammaCopy(out+6,pixels.bytes,pixels.length,gamma);
+            result=packet;
         }
     }
     CFRelease(line); CFRelease(font); return result;

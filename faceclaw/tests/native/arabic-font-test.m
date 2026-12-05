@@ -17,6 +17,12 @@ int main(int argc,const char **argv){@autoreleasepool{
    Require(w>0&&h>0&&packet.length==4+(NSUInteger)w*h,@"packet dimensions");
    NSUInteger ink=0;for(NSUInteger i=4;i<packet.length;i++)if(p[i])ink++;
    Require(ink>0,@"native ink");
+   NSData *ui=[FaceclawFontRenderer renderUiLine:font text:text size:24 gamma:1];
+   Require(ui.length>6,@"UI contextual packet");
+   const uint8_t *u=ui.bytes;
+   Require(U16(u+2)==w && U16(u+4)==h && ui.length==packet.length+2,@"UI and preview dimensions match");
+   Require(memcmp(u+6,p+4,w*h)==0,@"UI and preview native ink match");
+   Require((int16_t)U16(u)<=0,@"baseline offset");
    NSData *again=[FaceclawFontRenderer renderText:font text:text size:24 gamma:1];
    Require([again isEqualToData:packet],@"deterministic native render");
    NSMutableData *pgm=[NSMutableData dataWithData:[[NSString stringWithFormat:@"P5\n%u %u\n255\n",w,h] dataUsingEncoding:NSUTF8StringEncoding]];

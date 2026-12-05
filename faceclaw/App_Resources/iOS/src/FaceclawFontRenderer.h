@@ -11,5 +11,7 @@
 + (double)measureTextExact:(NSString *)path text:(NSString *)text size:(double)size;
 + (NSData *)renderGlyphCell:(NSString *)path size:(double)size codePoint:(NSInteger)codePoint gamma:(double)gamma;
 + (NSData *)renderText:(NSString *)path text:(NSString *)text size:(double)size gamma:(double)gamma;
+// Logical monochrome UI line: signed top offset, width, height (LE16), coverage.
++ (NSData *)renderUiLine:(NSString *)path text:(NSString *)text size:(double)size gamma:(double)gamma;
 + (NSData *)renderWrapped:(NSString *)path text:(NSString *)text size:(double)size width:(NSInteger)width gamma:(double)gamma maxLines:(NSInteger)maxLines;
 @end
