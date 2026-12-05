@@ -8,3 +8,7 @@
 
 ## Remaining
 Native glyph raster and contextual mark placement, real Arabic line wrapping, menu localization and RTL layout, Android/iOS build and physical display verification. Native firmware-side Arabic is not implemented; g2flash remains a pinned reference and no firmware is flashed. No vendor binaries, signing keys, or physical claims. Preserve all other repositories read-only.
+
+## Regression review
+- 47542480628 / 47542480718 failed the old Roboto default assertion; 47542554676 / 47542554704 failed the same assertion plus font-picker instanceof on an object-shaped host mock. Android 47542554717 stopped before compilation because sdkmanager was not on PATH. No build artifact claimed.
+- Fix: structural font path check, intentional Arabic default assertion with native fallback and line-height cases, real picker paint test for Arabic sample and alignment. Android SDK setup with explicit NDK and CMake versions. Host workflow now checks the exact triggering revision instead of drifting main. New CI pending.

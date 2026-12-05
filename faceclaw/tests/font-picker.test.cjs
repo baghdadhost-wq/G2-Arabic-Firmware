@@ -37,13 +37,15 @@ const menu = load('app/ui/menu.ts', {
 });
 // The UI font picker on Roboto Light 20, drawn in Terminus (TTF rendering is native).
 const preview = bdf(20);
+let previewOverride = null;
+let selectedFamily = 'Roboto-Light.ttf';
 const picker = load('app/ui/font-picker.ts', {
   '../graphics/bdffont': { getFont: () => font }, '../graphics/image': graphics, '../graphics/textwrap': textwrap,
-  '../graphics/ttf-font': { TtfFont: { load: () => preview } },
+  '../graphics/ttf-font': { TtfFont: { load: () => previewOverride ?? preview } },
   '../graphics/installed-fonts': { listInstalledFonts: () => [{ path: '/fonts/Roboto-Light.ttf', fileName: 'Roboto-Light.ttf',
-    family: 'Roboto', style: 'Light', weightOrder: 300, monospace: false }] },
+    family: 'Roboto', style: 'Light', weightOrder: 300, monospace: false }, { path: '/fonts/Amiri-Regular.ttf', fileName: 'Amiri-Regular.ttf', family: 'Amiri', style: '', weightOrder: 400, monospace: false }] },
   '../graphics/ui-fonts': { fontSelectionLabel: () => 'Roboto Light 20', getDefaultSmallFont: () => font, uiFontSizeAllowed: () => true,
-    getTerminalFontSelection: () => null, getUiFontSelection: () => ({ kind: 'ttf', file: 'Roboto-Light.ttf', size: 20 }),
+    getTerminalFontSelection: () => null, getUiFontSelection: () => ({ kind: 'ttf', file: selectedFamily, size: 20 }),
     setTerminalFontSelection() {}, setUiFontSelection() {} },
   './gestures': {}, './menu': menu, './menu-core': menuCore, './metrics': metrics,
 });
@@ -90,4 +92,21 @@ test('a modal menu in a short window (a RayNeo iO\'s) keeps narrow margins, so f
     const natural = metrics.menuTitleHeight(font) + 2 * 8 + items.length * metrics.listRowHeight(font);
     assert.equal(layout.maxHeight, natural, `${size.height}: every row fits`);
   }
+});
+
+test('Arabic picker uses a logical Arabic sample and positions it on the right', () => {
+  const calls=[];
+  previewOverride = {path:'/fonts/Amiri-Regular.ttf',lineHeight:20,ascent:15,descent:5,
+    measureText:s=>[...s].length*8,getGlyph:()=>({dwidthX:8}),hasGlyph:()=>true,
+    drawText:(_image,x,y,s)=>calls.push({x,y,s})};
+  selectedFamily='Amiri-Regular.ttf';
+  try {
+    const size=bordered(576,260);
+    const {layers,ctx}=stackOf(size);
+    picker.uiFontPickerMenuItem().onSelect(ctx);
+    layers[0].paint(ctx);
+    assert.equal(calls.length,1);
+    assert.equal(calls[0].s,'مرحبا بالعالم 123');
+    assert.equal(calls[0].x+[...calls[0].s].length*8,size.width-size.padding.right-10);
+  } finally { previewOverride=null;selectedFamily='Roboto-Light.ttf'; }
 });

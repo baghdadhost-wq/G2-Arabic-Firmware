@@ -26,13 +26,18 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
+      - uses: android-actions/setup-android@v3
       - name: Verify Android SDK and NDK
         run: |
           set -euo pipefail
+          sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          test -n "$sdk"
           sdkmanager --list_installed
-          sdkmanager 'platforms;android-36' 'build-tools;36.0.0'
-          test -d "$ANDROID_HOME/ndk"
-          test -d "$ANDROID_HOME/cmake"
+          sdkmanager 'platforms;android-36' 'build-tools;36.0.0' 'ndk;27.2.12479018' 'cmake;3.22.1'
+          echo "ANDROID_HOME=$sdk" >> "$GITHUB_ENV"
+          echo "ANDROID_NDK_HOME=$sdk/ndk/27.2.12479018" >> "$GITHUB_ENV"
+          test -x "$sdk/ndk/27.2.12479018/toolchains/llvm/prebuilt/linux-x86_64/bin/clang"
+          test -x "$sdk/cmake/3.22.1/bin/cmake"
       - run: npm ci
       - run: npm run fonts:arabic
       - run: npm test

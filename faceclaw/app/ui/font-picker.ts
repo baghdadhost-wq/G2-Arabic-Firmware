@@ -154,7 +154,7 @@ export class FontPickerLayer implements Layer {
     const preview = this.previewFont();
     // Show the actual script when previewing the Arabic face, using the same
     // TtfFont drawing path as ordinary UI text. Other faces keep their sample.
-    const arabic = preview instanceof TtfFont && preview.path.endsWith("/Amiri-Regular.ttf");
+    const arabic = "path" in preview && typeof preview.path === "string" && preview.path.endsWith("/Amiri-Regular.ttf");
     const previewText = arabic ? "مرحبا بالعالم 123" : PREVIEW_TEXT;
     const info = `Line height: ${preview.lineHeight}px`;
 
