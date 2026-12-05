@@ -7,6 +7,8 @@
 export interface WrapFont {
   measureText(text: string): number;
   getGlyph(codePoint: number): { dwidthX: number } | undefined;
+  /** Opt in to contextual measurement for logical Arabic paragraphs. */
+  usesContextualWrap?(paragraph: string): boolean;
 }
 
 export type WrapTextOptions = {
@@ -98,6 +100,10 @@ function wrapParagraph(font: WrapFont, paragraph: string, targetWidth: number, o
   }
 
   const widths = measureOffsets(font, paragraph);
+  const contextual = font.usesContextualWrap?.(paragraph) === true;
+  const spanWidth = (from: number, to: number) => contextual
+    ? font.measureText(paragraph.slice(from, to))
+    : measureSpan(widths, to) - measureSpan(widths, from);
   const wrapOffsets = findWrapOpportunities(paragraph).filter((offset) => widths.has(offset));
   if (wrapOffsets[wrapOffsets.length - 1] !== paragraph.length) {
     wrapOffsets.push(paragraph.length);
@@ -110,7 +116,7 @@ function wrapParagraph(font: WrapFont, paragraph: string, targetWidth: number, o
     let overflow = -1;
     for (const candidate of wrapOffsets) {
       if (candidate <= start) continue;
-      if (measureSpan(widths, candidate) - measureSpan(widths, start) <= targetWidth) {
+      if (spanWidth(start, candidate) <= targetWidth) {
         best = candidate;
         continue;
       }
@@ -118,9 +124,11 @@ function wrapParagraph(font: WrapFont, paragraph: string, targetWidth: number, o
       break;
     }
 
-    const splitOffset = furthestFittingOffset(widths, start, targetWidth);
+    const splitOffset = contextual
+      ? furthestContextualOffset(widths, start, targetWidth, spanWidth)
+      : furthestFittingOffset(widths, start, targetWidth);
     if (opts.breakLongWords && splitOffset > start && splitOffset > best
-      && (best < 0 || (overflow >= 0 && wordWidth(paragraph, widths, best, overflow) > targetWidth))) {
+      && (best < 0 || (overflow >= 0 && (contextual ? spanWidth(skipLeadingWhitespace(paragraph, best), trimEndOffset(paragraph, overflow)) : wordWidth(paragraph, widths, best, overflow)) > targetWidth))) {
       best = splitOffset;
     }
     if (best < 0) {
@@ -160,6 +168,22 @@ function measureOffsets(font: WrapFont, text: string): Map<number, number> {
     widths.set(i, total);
   }
   return widths;
+}
+
+/** A short look-ahead allows a following letter to form a narrower ligature.
+ * Stop after two overflowing clusters; avoid quadratic scans of long scripts.
+ * This remains a conservative wrapping policy, not the full Unicode line
+ * breaking algorithm.
+ */
+function furthestContextualOffset(widths: Map<number, number>, start: number, targetWidth: number,
+  spanWidth: (from: number, to: number) => number): number {
+  let best = start, overflow = 0;
+  for (const offset of widths.keys()) {
+    if (offset <= start) continue;
+    if (spanWidth(start, offset) <= targetWidth) { best = offset; overflow = 0; }
+    else if (++overflow >= 2) break;
+  }
+  return best;
 }
 
 function furthestFittingOffset(widths: Map<number, number>, start: number, targetWidth: number): number {

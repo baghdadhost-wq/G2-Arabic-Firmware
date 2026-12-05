@@ -71,3 +71,12 @@ test('truncation does not detach Arabic combining marks or split surrogate pairs
   assert.equal(truncateText(mono,'abcdef',5),'ab...');
   assert.equal(truncateLeft(mono,'abcdef',5),'...ef');
 });
+
+test('opt-in contextual wrapping uses actual shaped widths rather than isolated glyphs',()=>{
+  const font={getGlyph:()=>({dwidthX:5}),usesContextualWrap:s=>s.includes('ل'),
+    measureText:s=>[...s.replace(/لا/g,'X')].length*5};
+  assert.deepEqual(wrapText(font,'لا لا',15),['لا لا']);
+  assert.deepEqual(wrapText(font,'لالا',10),['لالا']);
+  assert.deepEqual(wrapText(font,'لالالا',5),['لا','لا','لا']);
+  assert.deepEqual(wrapText(font,'abcd',10),['ab','cd']);
+});

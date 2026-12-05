@@ -26,7 +26,7 @@ import { allocateFontFingerprintId, type Glyph } from "./bdffont";
 import { GrayImage, coverageToNibble, type GlyphFont } from "./image";
 import { toUint8Array } from "../util/array-util";
 import { fontRenderer } from "../native/font-renderer";
-import { ARABIC_UI_FONT, prepareArabicUiText } from "./arabic-ui-policy";
+import { ARABIC_UI_FONT, prepareArabicUiText, isLogicalArabicLine } from "./arabic-ui-policy";
 
 declare const global: any;
 
@@ -162,6 +162,10 @@ export class TtfFont implements GlyphFont {
         penX += this.kernBetween(cp, next);
       }
     }
+  }
+
+  usesContextualWrap(paragraph: string): boolean {
+    return this.path.slice(this.path.lastIndexOf("/") + 1) === ARABIC_UI_FONT && isLogicalArabicLine(paragraph);
   }
 
   private prepareUiText(text: string): string {

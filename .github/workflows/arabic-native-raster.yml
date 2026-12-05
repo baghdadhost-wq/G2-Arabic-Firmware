@@ -1,0 +1,36 @@
+name: Arabic native raster qualification
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'faceclaw/app/graphics/**'
+      - 'faceclaw/App_Resources/iOS/src/FaceclawFontRenderer.*'
+      - 'faceclaw/tests/native/arabic-font-test.m'
+      - '.github/workflows/arabic-native-raster.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  core-text:
+    runs-on: macos-26
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: faceclaw
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node scripts/fetch-arabic-font.cjs
+      - name: Compile and exercise production Core Text renderer
+        run: |
+          set -euo pipefail
+          mkdir -p native-raster-report
+          xcrun clang -fobjc-arc -Wall -Wextra -framework Foundation -framework CoreText -framework CoreGraphics -I App_Resources/iOS/src tests/native/arabic-font-test.m App_Resources/iOS/src/FaceclawFontRenderer.m -o "$RUNNER_TEMP/arabic-font-test"
+          "$RUNNER_TEMP/arabic-font-test" app/fonts/ttf/Amiri-Regular.ttf native-raster-report
+      - uses: actions/upload-artifact@v4
+        with:
+          name: arabic-coretext-rasters
+          path: faceclaw/native-raster-report
+          if-no-files-found: error

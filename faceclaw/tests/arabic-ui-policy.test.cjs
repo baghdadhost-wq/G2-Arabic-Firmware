@@ -22,3 +22,10 @@ test('default Amiri size probes actual layout limits and fails safely', () => {
   assert.equal(chooseArabicUiSize(12,()=>false),null);
   assert.equal(chooseArabicUiSize(100,n=>n===16),16);
 });
+
+test('logical Arabic detection rejects already-shaped visual runs and Latin',()=>{
+ const {isLogicalArabicLine}=require('../.test-build/app/graphics/arabic-ui-policy.js');
+ assert.equal(isLogicalArabicLine('سلام 123'),true);
+ assert.equal(isLogicalArabicLine('ABC'),false);
+ assert.equal(isLogicalArabicLine('\ufee1\ufefc\ufeb3'),false);
+});
