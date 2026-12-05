@@ -99,8 +99,10 @@ function wrapParagraph(font: WrapFont, paragraph: string, targetWidth: number, o
     return [""];
   }
 
-  const widths = measureOffsets(font, paragraph);
   const contextual = font.usesContextualWrap?.(paragraph) === true;
+  // Contextual fonts measure shaped substrings, never need isolated glyph widths.
+  const widths = measureOffsets(font, paragraph, contextual);
+  const boundaries = [...widths.keys()];
   const spanWidth = (from: number, to: number) => contextual
     ? font.measureText(paragraph.slice(from, to))
     : measureSpan(widths, to) - measureSpan(widths, from);
@@ -114,8 +116,8 @@ function wrapParagraph(font: WrapFont, paragraph: string, targetWidth: number, o
   while (start < paragraph.length) {
     let best = -1;
     let overflow = -1;
-    for (const candidate of wrapOffsets) {
-      if (candidate <= start) continue;
+    for (let i = firstAfter(wrapOffsets, start); i < wrapOffsets.length; i++) {
+      const candidate = wrapOffsets[i]!;
       if (spanWidth(start, candidate) <= targetWidth) {
         best = candidate;
         continue;
@@ -124,9 +126,11 @@ function wrapParagraph(font: WrapFont, paragraph: string, targetWidth: number, o
       break;
     }
 
-    const splitOffset = contextual
-      ? furthestContextualOffset(widths, start, targetWidth, spanWidth)
-      : furthestFittingOffset(widths, start, targetWidth);
+    // Whole words fit: avoid rasterizing every intermediate prefix unless
+    // a hard split is actually needed.
+    const splitOffset = best > start && !opts.breakLongWords ? best : contextual
+      ? furthestContextualOffset(boundaries, start, targetWidth, spanWidth)
+      : furthestFittingOffset(widths, boundaries, start, targetWidth);
     if (opts.breakLongWords && splitOffset > start && splitOffset > best
       && (best < 0 || (overflow >= 0 && (contextual ? spanWidth(skipLeadingWhitespace(paragraph, best), trimEndOffset(paragraph, overflow)) : wordWidth(paragraph, widths, best, overflow)) > targetWidth))) {
       best = splitOffset;
@@ -135,7 +139,7 @@ function wrapParagraph(font: WrapFont, paragraph: string, targetWidth: number, o
       best = splitOffset;
     }
     if (best <= start) {
-      best = nextOffset(widths, start);
+      best = boundaries[firstAfter(boundaries, start)] ?? start;
     }
 
     const lineEnd = trimEndOffset(paragraph, best);
@@ -147,7 +151,7 @@ function wrapParagraph(font: WrapFont, paragraph: string, targetWidth: number, o
   return lines.length ? lines : [""];
 }
 
-function measureOffsets(font: WrapFont, text: string): Map<number, number> {
+function measureOffsets(font: WrapFont, text: string, contextual = false): Map<number, number> {
   const widths = new Map<number, number>();
   let total = 0;
   widths.set(0, 0);
@@ -155,14 +159,14 @@ function measureOffsets(font: WrapFont, text: string): Map<number, number> {
     const codePoint = text.codePointAt(i) ?? 32;
     const char = String.fromCodePoint(codePoint);
     i += char.length;
-    total += font.getGlyph(codePoint)?.dwidthX ?? 0;
+    if (!contextual) total += font.getGlyph(codePoint)?.dwidthX ?? 0;
     // Keep a base and its following Unicode combining marks together even
     // when the cluster is wider than the line. Widths still use font metrics.
     while (i < text.length) {
       const next = text.codePointAt(i)!;
       const mark = String.fromCodePoint(next);
       if (!isCombiningMark(next)) break;
-      total += font.getGlyph(next)?.dwidthX ?? 0;
+      if (!contextual) total += font.getGlyph(next)?.dwidthX ?? 0;
       i += mark.length;
     }
     widths.set(i, total);
@@ -175,22 +179,22 @@ function measureOffsets(font: WrapFont, text: string): Map<number, number> {
  * This remains a conservative wrapping policy, not the full Unicode line
  * breaking algorithm.
  */
-function furthestContextualOffset(widths: Map<number, number>, start: number, targetWidth: number,
+function furthestContextualOffset(boundaries: readonly number[], start: number, targetWidth: number,
   spanWidth: (from: number, to: number) => number): number {
   let best = start, overflow = 0;
-  for (const offset of widths.keys()) {
-    if (offset <= start) continue;
+  for (let i = firstAfter(boundaries, start); i < boundaries.length; i++) {
+    const offset = boundaries[i]!;
     if (spanWidth(start, offset) <= targetWidth) { best = offset; overflow = 0; }
     else if (++overflow >= 2) break;
   }
   return best;
 }
 
-function furthestFittingOffset(widths: Map<number, number>, start: number, targetWidth: number): number {
+function furthestFittingOffset(widths: Map<number, number>, boundaries: readonly number[], start: number, targetWidth: number): number {
   const startWidth = measureSpan(widths, start);
   let best = start;
-  for (const offset of widths.keys()) {
-    if (offset <= start) continue;
+  for (let i = firstAfter(boundaries, start); i < boundaries.length; i++) {
+    const offset = boundaries[i]!;
     if (measureSpan(widths, offset) - startWidth <= targetWidth) {
       best = offset;
       continue;
@@ -200,11 +204,11 @@ function furthestFittingOffset(widths: Map<number, number>, start: number, targe
   return best;
 }
 
-function nextOffset(widths: Map<number, number>, start: number): number {
-  for (const offset of widths.keys()) {
-    if (offset > start) return offset;
-  }
-  return start;
+/** First sorted boundary strictly after the cursor. */
+function firstAfter(offsets: readonly number[], cursor: number): number {
+  let lo=0, hi=offsets.length;
+  while(lo<hi){ const mid=lo+((hi-lo)>>1); if(offsets[mid]!<=cursor)lo=mid+1;else hi=mid; }
+  return lo;
 }
 
 function measureSpan(widths: Map<number, number>, offset: number): number {
@@ -243,14 +247,9 @@ function trimEndOffset(text: string, offset: number): number {
 }
 
 function previousOffset(text: string, offset: number): number {
-  let cursor = 0;
-  let previous = 0;
-  while (cursor < offset) {
-    previous = cursor;
-    const codePoint = text.codePointAt(cursor) ?? 0;
-    cursor += String.fromCodePoint(codePoint).length;
-  }
-  return previous;
+  const previous = Math.max(0,offset-1);
+  const trail=text.charCodeAt(previous), lead=text.charCodeAt(previous-1);
+  return trail>=0xdc00 && trail<=0xdfff && lead>=0xd800 && lead<=0xdbff ? previous-1 : previous;
 }
 
 function isWhitespace(char: string): boolean {

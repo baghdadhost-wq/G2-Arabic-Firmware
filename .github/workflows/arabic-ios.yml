@@ -115,6 +115,9 @@ jobs:
           retention-days: 7
       - name: Run native iOS simulator tests and device compilation
         run: npm run test:kotlin:ios
+      - name: Summarize exact native test failures
+        if: always()
+        run: python3 ../qualification/native-test-summary.py tests/kotlin/build/test-results
       - name: Preserve native test reports even on failure
         if: always()
         uses: actions/upload-artifact@v4

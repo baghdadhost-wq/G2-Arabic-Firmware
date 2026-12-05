@@ -80,3 +80,13 @@ test('opt-in contextual wrapping uses actual shaped widths rather than isolated 
   assert.deepEqual(wrapText(font,'لالالا',5),['لا','لا','لا']);
   assert.deepEqual(wrapText(font,'abcd',10),['ab','cd']);
 });
+
+test('contextual wrapping avoids isolated glyph rasterization and redundant prefixes',()=>{
+ let measured=0;
+ const font={usesContextualWrap:()=>true,getGlyph:()=>{throw Error('isolated glyph not needed');},measureText:s=>{measured++;return [...s].length;}};
+ const input=Array(200).fill('سلام').join(' ');
+ const result=wrapText(font,input,10);
+ assert.equal(result.join(' '),input);
+ assert.ok(result.every(s=>[...s].length<=10));
+ assert.ok(measured<=400, 'too many shaping calls '+measured);
+});
