@@ -1,0 +1,55 @@
+name: Native Arabic experiment exact startup
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'firmware/experiment-0-lock.json'
+      - 'firmware/qualify-experiment.py'
+      - '.github/workflows/native-arabic-startup.yml'
+permissions:
+  contents: read
+jobs:
+  native-experiment:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Reconstruct exact experiment privately
+        run: |
+          set -euo pipefail
+          checkout() {
+            git init "$RUNNER_TEMP/$1"
+            git -C "$RUNNER_TEMP/$1" remote add origin "https://github.com/$2.git"
+            git -C "$RUNNER_TEMP/$1" fetch --depth 1 origin "$3"
+            git -C "$RUNNER_TEMP/$1" checkout --detach FETCH_HEAD
+            test "$(git -C "$RUNNER_TEMP/$1" rev-parse HEAD)" = "$3"
+          }
+          checkout lab baghdadhost-wq/G2-Virtual-Lab a96b2623bbf089df1bf62e9d88ccfb5259634550
+          checkout blackwall hmmhmmhm/blackwall f8f632ae0a8e6146dfbbe6279b440ac8c82ccefa
+          checkout g2flash jimrandomh/g2flash f6fdd42389563af9954c4e5321cdeaa02d9ff286
+          python3 qualification/check-firmware-contract.py "$RUNNER_TEMP/g2flash"
+          mkdir -p "$RUNNER_TEMP/experiment" "$RUNNER_TEMP/generated"
+          curl --fail --location --retry 3 --max-time 120 --max-filesize 20000000 https://cdn.evenreal.co/firmware/1dbdf37b03a1169c384945e94d671371.bin -o "$RUNNER_TEMP/g2_2.3.0.24.bin"
+          node faceclaw/scripts/fetch-arabic-font.cjs
+          sudo apt-get update
+          sudo apt-get install -y python3-pil clang
+          /usr/bin/python3 firmware/generate-label.py faceclaw/app/fonts/ttf/Amiri-Regular.ttf "$RUNNER_TEMP/generated/arabic_label_bitmap.h"
+          python3 "$RUNNER_TEMP/g2flash/patches/apply_patches.py" "$RUNNER_TEMP/g2_2.3.0.24.bin" "$RUNNER_TEMP/g2flash/patches/cfw_patches.json" "$RUNNER_TEMP/experiment/published-reference.bin"
+          python3 firmware/build-experiment.py "$RUNNER_TEMP/g2flash" "$RUNNER_TEMP/g2_2.3.0.24.bin" "$RUNNER_TEMP/experiment" "$RUNNER_TEMP/generated/arabic_label_bitmap.h"
+      - name: Pull unchanged pinned ARM64 emulator
+        run: docker pull --platform linux/arm64 ghcr.io/hmmhmmhm/blackwall-renode@sha256:4f5f20c390e8c0d2b6336cdb708023cd2110e98ebaed9ae59f995bc057cbc0f8
+      - name: Execute exact experiment and compiler control
+        run: |
+          sudo -H env -i PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin HOME=/root PYTHONDONTWRITEBYTECODE=1 python3 firmware/qualify-experiment.py "$RUNNER_TEMP/lab" "$RUNNER_TEMP/blackwall" "$RUNNER_TEMP/experiment"
+          sudo chown "$(id -u):$(id -g)" "$RUNNER_TEMP/experiment/native-experiment-report.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: native-arabic-startup-evidence
+          path: ${{ runner.temp }}/experiment/native-experiment-report.json
+          if-no-files-found: error

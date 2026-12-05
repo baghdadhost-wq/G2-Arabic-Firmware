@@ -1,0 +1,34 @@
+name: Native Arabic shaping core
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'firmware/shaping/**'
+      - '.github/workflows/native-arabic-shaping.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  shaping-core:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Generate contextual forms and test bounds
+        run: |
+          set -euo pipefail
+          dir=firmware/shaping
+          python3 "$dir/generate-forms.py" "$RUNNER_TEMP/arabic_forms.h"
+          clang -std=c11 -O1 -Wall -Wextra -Werror -fsanitize=address,undefined -I"$RUNNER_TEMP" "$dir/arabic_shape.c" "$dir/test-shape.c" -o "$RUNNER_TEMP/test-shape"
+          "$RUNNER_TEMP/test-shape"
+      - name: Compile actual freestanding Thumb code with no external dependencies
+        run: |
+          set -euo pipefail
+          git init "$RUNNER_TEMP/g2flash"
+          git -C "$RUNNER_TEMP/g2flash" remote add origin https://github.com/jimrandomh/g2flash.git
+          git -C "$RUNNER_TEMP/g2flash" fetch --depth 1 origin f6fdd42389563af9954c4e5321cdeaa02d9ff286
+          git -C "$RUNNER_TEMP/g2flash" checkout --detach FETCH_HEAD
+          cp firmware/shaping/arabic_shape.[ch] "$RUNNER_TEMP/arabic_forms.h" "$RUNNER_TEMP/g2flash/patches/"
+          python3 "$RUNNER_TEMP/g2flash/patches/build.py" "$RUNNER_TEMP/g2flash/patches/arabic_shape.c"
